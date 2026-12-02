@@ -1,0 +1,2378 @@
+{
+  "name": "AgendaBot",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "a68b014f-7144-4c48-892f-a5a581bd2fa0",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1.1,
+      "position": [
+        400,
+        2944
+      ],
+      "webhookId": "02a1f5f8-4724-457f-9255-5254c7b71043",
+      "credentials": {
+        "telegramApi": {
+          "id": "u69d4GqFeyzSbDzH",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "const data = $input.first().json;\nconst updateId = data.update_id;\nconst staticData = $getWorkflowStaticData('global');\nif (!staticData.processedUpdateIds) staticData.processedUpdateIds = [];\nif (updateId !== undefined && staticData.processedUpdateIds.includes(updateId)) {\n  return [];\n}\nstaticData.processedUpdateIds.push(updateId);\nif (staticData.processedUpdateIds.length > 500) {\n  staticData.processedUpdateIds = staticData.processedUpdateIds.slice(-500);\n}\nreturn [{ json: data }];"
+      },
+      "id": "238c9a3b-4cde-4976-9254-5ff35e4b3497",
+      "name": "Deduplicar Update Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        624,
+        2944
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const msg = $input.first().json.message || {};\nconst chatId = msg.chat && msg.chat.id;\nconst from = msg.from || {};\nconst telegramUser = String(from.username || from.id || chatId);\nconst text = (msg.text || '').trim();\nfunction nowBogotaISO() {\n  const d = new Date();\n  const parts = new Intl.DateTimeFormat('en-CA', {\n    timeZone: 'America/Bogota', hour12: false,\n    year: 'numeric', month: '2-digit', day: '2-digit',\n    hour: '2-digit', minute: '2-digit', second: '2-digit'\n  }).formatToParts(d).reduce((a, p) => { a[p.type] = p.value; return a; }, {});\n  return `${parts.year}-${parts.month}-${parts.day}T${parts.hour}:${parts.minute}:${parts.second}-05:00`;\n}\nconst now = nowBogotaISO();\nreturn [{ json: {\n  chat_id: chatId,\n  telegram_user: telegramUser,\n  nombre_from: [from.first_name, from.last_name].filter(Boolean).join(' ') || telegramUser,\n  texto_usuario: text,\n  timestamp: now\n} }];"
+      },
+      "id": "dc70202b-f29a-44e5-bb7e-3d542b11935c",
+      "name": "Normalizar Entrada",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        848,
+        2944
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SESSIONS",
+          "mode": "name"
+        },
+        "filtersUI": {
+          "values": [
+            {
+              "lookupColumn": "telegram_user",
+              "lookupValue": "={{ $json.telegram_user }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9e3446a5-8b39-4761-80a1-81ce1da982a7",
+      "name": "Leer Sesion",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1072,
+        2528
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "USUARIOS",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "518ee0ee-f923-4914-8c31-459b4915c3ad",
+      "name": "Leer Usuarios",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1072,
+        2688
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "CITAS",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "3ddbd8bc-de04-4c0e-8c24-911f99fb5c46",
+      "name": "Leer Citas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1072,
+        2848
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "TAREAS",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "d34bcbe4-fa6e-469e-aa16-a5b504481170",
+      "name": "Leer Tareas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1072,
+        3024
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "HABITOS",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "428180ca-627d-4b61-bf0a-3a76fe2aa2ce",
+      "name": "Leer Habitos",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1072,
+        3200
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "LISTAS",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "e11d342a-829c-457b-aa6a-5e52eb145d46",
+      "name": "Leer Listas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1088,
+        3376
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ITEMS_LISTA",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "b006b0a8-7453-4b32-ae94-fe5ead0a5c8f",
+      "name": "Leer Items",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1072,
+        3568
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "LOGS",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "bcc804ad-8bb7-4fde-a273-b0a7a9ff9ce1",
+      "name": "Leer Logs",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1072,
+        3760
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $('Normalizar Entrada').first().json;\nreturn [{ json: {\n  chat_id: original.chat_id,\n  texto: 'Estamos teniendo un problema tecnico leyendo tus datos (Google Sheets). Por favor intenta de nuevo en unos segundos. Si el problema persiste, contacta al administrador del bot.'\n} }];"
+      },
+      "id": "2f9bbcbc-fed7-41c1-a79a-0493e28822ff",
+      "name": "Manejar Error Lectura",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3328,
+        3872
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "7da3ac95-2322-4a14-b599-e621de184015",
+      "name": "Enviar Error Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4400,
+        3152
+      ],
+      "webhookId": "577ebabf-8526-437d-89f8-587b013dd85b",
+      "credentials": {
+        "telegramApi": {
+          "id": "u69d4GqFeyzSbDzH",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {
+              "field": "cronExpression",
+              "expression": "0 0 8 * * *"
+            }
+          ]
+        }
+      },
+      "id": "a3ac0ec0-6694-4db7-8a2d-b1983c389378",
+      "name": "Cron Resumen Diario",
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        368,
+        2016
+      ]
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "CITAS",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "6c728ce8-96aa-46cb-8ecd-d1171ff09099",
+      "name": "Leer Citas de Hoy",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        592,
+        2016
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "TAREAS",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "a559c739-bac4-4b4c-aa96-65c546197510",
+      "name": "Leer Tareas Pendientes",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        816,
+        2016
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "USUARIOS",
+          "mode": "name"
+        },
+        "options": {}
+      },
+      "id": "7fa463fb-677f-4d46-b302-8d9d151da757",
+      "name": "Leer Usuarios Permitidos",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        1024,
+        2016
+      ],
+      "retryOnFail": true,
+      "alwaysOutputData": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "mode": "chooseBranch",
+        "numberInputs": 8,
+        "useDataOfInput": "1"
+      },
+      "id": "deb97bd3-8367-4ebf-aadc-a45eecae477e",
+      "name": "Sincronizar Lecturas",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3.2,
+      "position": [
+        1472,
+        2704
+      ]
+    },
+    {
+      "parameters": {
+        "numberInputs": 3
+      },
+      "id": "88836f58-1025-46bf-ac64-dcfa1bec0927",
+      "name": "Unir Datos Resumen",
+      "type": "n8n-nodes-base.merge",
+      "typeVersion": 3,
+      "position": [
+        1248,
+        2016
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "// ===== Motor Determinista AgendaBot (reemplaza al Agente IA) =====\n// Cuerpo del nodo Code \"Motor Determinista\".\n// Lee: Normalizar Entrada, Leer Sesion, Leer Usuarios, Leer Citas, Leer Tareas,\n//      Leer Habitos, Leer Listas, Leer Items, Leer Logs.\n// Devuelve UN item con: output, estado de sesion, log e instrucciones de escritura.\n\nconst LF = String.fromCharCode(10);\n\nconst original = $('Normalizar Entrada').first().json;\nconst hasKeys = (o) => o && typeof o === 'object' && Object.keys(o).length > 0;\nconst rows = (name) => {\n  try { return $(name).all().map(i => i.json).filter(hasKeys); }\n  catch (e) { return []; }\n};\n\nconst sesRows = rows('Leer Sesion');\nconst usuRows = rows('Leer Usuarios');\nconst citRows = rows('Leer Citas');\nconst tarRows = rows('Leer Tareas');\nconst habRows = rows('Leer Habitos');\nconst lisRows = rows('Leer Listas');\nconst itmRows = rows('Leer Items');\nconst logRows = rows('Leer Logs');\n\nconst telegram_user = String(original.telegram_user);\nconst chat_id = original.chat_id;\nconst nombre_from = original.nombre_from;\nconst timestamp = original.timestamp;\nconst hoy = String(timestamp || '').slice(0, 10); // YYYY-MM-DD\n\nconst sesion = sesRows.find(r => String(r.telegram_user) === telegram_user) || null;\nconst usuario = usuRows.find(r => String(r.telegram_user) === telegram_user) || null;\n\nconst permitidoTrue = (v) => {\n  if (v === true) return true;\n  const s = String(v == null ? '' : v).trim().toLowerCase();\n  return s === 'true' || s === 'verdadero' || s === '1' || s === 'si' || s === 'si';\n};\nconst esRolAdmin = (v) => String(v == null ? '' : v).trim().toLowerCase() === 'admin';\nconst esAdmin = !!(usuario && esRolAdmin(usuario.rol));\n\n// ---- Fila de usuario a persistir (auto-registro + preserva datos existentes) ----\nconst usuario_row = {\n  telegram_user: telegram_user,\n  nombre: (usuario && usuario.nombre) ? usuario.nombre : nombre_from,\n  rol: (usuario && usuario.rol) ? usuario.rol : 'user',\n  permitido: (usuario && (usuario.permitido !== undefined && usuario.permitido !== ''))\n    ? usuario.permitido : 'true'\n};\n\n// ---- Pantallas validas ----\nconst PANTALLAS_VALIDAS = new Set([\n  'MENU_PRINCIPAL',\n  'AGENDA','AGENDA_NUEVA','AGENDA_NUEVA_EXITO','AGENDA_CONSULTAR','AGENDA_REPROGRAMAR','AGENDA_CANCELAR','AGENDA_COMPLETAR',\n  'TAREAS','TAREAS_NUEVA','TAREAS_NUEVA_EXITO','TAREAS_CONSULTAR','TAREAS_CAMBIAR_ESTADO','TAREAS_ELIMINAR',\n  'RECORDATORIOS','RECORDATORIOS_VER',\n  'HABITOS','HABITOS_NUEVO','HABITOS_NUEVO_EXITO','HABITOS_CONSULTAR','HABITOS_PAUSAR','HABITOS_ELIMINAR',\n  'LISTAS','LISTAS_NUEVA','LISTAS_NUEVA_EXITO','LISTAS_AGREGAR_ITEM','LISTAS_AGREGAR_ITEM_EXITO','LISTAS_VER','LISTAS_MARCAR_ITEM','LISTAS_ELIMINAR_ITEM',\n  'REPORTES','REPORTES_RESULTADO','REPORTES_PRODUCTIVIDAD',\n  'CONFIGURACION','CONFIGURACION_PERFIL','CONFIGURACION_NOMBRE','CONFIGURACION_NOMBRE_EXITO',\n  'ADMINISTRADOR','ADMINISTRADOR_USUARIOS','ADMINISTRADOR_LOGS','ADMINISTRADOR_PERMISOS','ADMINISTRADOR_ROLES'\n]);\n\nlet pantalla_actual = (sesion && sesion.pantalla_actual) ? String(sesion.pantalla_actual) : 'MENU_PRINCIPAL';\nlet paso_actual = (sesion && sesion.paso_actual !== undefined && sesion.paso_actual !== null && sesion.paso_actual !== '')\n  ? String(sesion.paso_actual) : '0';\nlet datos = {};\ntry { datos = JSON.parse((sesion && sesion.datos_parciales) || '{}') || {}; } catch (e) { datos = {}; }\n\nlet pantallaCorrupta = false;\nif (!PANTALLAS_VALIDAS.has(pantalla_actual)) { pantallaCorrupta = true; pantalla_actual = 'MENU_PRINCIPAL'; paso_actual = '0'; datos = {}; }\n\nconst input = String(original.texto_usuario || '').trim();\nconst inputLower = input.toLowerCase();\nconst esReset = ['/start', 'start', 'hola', 'menu', 'menu principal'].includes(inputLower);\n\n// ================= TEXTOS =================\nconst MENU_PRINCIPAL_TEXT =\n`Hola, soy AgendaBot!${LF}${LF}Estoy aqui para ayudarte a organizar tus citas, tareas y recordatorios de forma sencilla y sin complicaciones.${LF}${LF}Puedes escribirme en cualquier momento.${LF}Para avanzar, solo tienes que escribir el numero de la opcion que quieras usar.${LF}${LF}Menu principal:${LF}0. Ayuda${LF}1. Agenda (citas)${LF}2. Tareas${LF}3. Recordatorios${LF}4. Habitos${LF}5. Listas${LF}6. Reportes${LF}7. Configuracion${LF}8. Administrador${LF}${LF}Si quieres empezar rapido, te recomiendo la opcion 1 (Agenda).`;\n\nconst AYUDA_TEXT =\n`Soy AgendaBot, tu asistente para organizar citas, tareas, habitos, listas y recordatorios directamente desde Telegram.${LF}${LF}0. Ayuda - esta explicacion.${LF}1. Agenda - crear, consultar, reprogramar, cancelar o completar citas.${LF}2. Tareas - crear tareas, consultarlas y cambiar su estado.${LF}3. Recordatorios - ver tus proximas citas, tareas y habitos.${LF}4. Habitos - crear, consultar, pausar o eliminar habitos.${LF}5. Listas - crear listas y agregar o marcar items.${LF}6. Reportes - resumenes de tu actividad.${LF}7. Configuracion - ver o actualizar tu perfil.${LF}8. Administrador - solo para administradores.${LF}${LF}Tip rapido: escribe solo el numero (por ejemplo: 1) y presiona enviar.${LF}${LF}${MENU_PRINCIPAL_TEXT}`;\n\nconst SUBMENUS = {\n  '1': { pantalla: 'AGENDA', texto: `Perfecto, vamos con tu agenda.${LF}${LF}Que deseas hacer?${LF}${LF}1. Agendar una nueva cita${LF}2. Consultar tu agenda${LF}3. Reprogramar una cita${LF}4. Cancelar una cita${LF}5. Marcar una cita como completada${LF}9. Volver al menu principal` },\n  '2': { pantalla: 'TAREAS', texto: `Vamos con tus tareas.${LF}${LF}Que deseas hacer?${LF}${LF}1. Crear nueva tarea${LF}2. Consultar mis tareas${LF}3. Cambiar estado de una tarea${LF}4. Eliminar o cancelar una tarea${LF}9. Volver al menu principal` },\n  '3': { pantalla: 'RECORDATORIOS', texto: `Veamos tus recordatorios.${LF}${LF}Que deseas hacer?${LF}${LF}1. Ver mis proximos recordatorios${LF}9. Volver al menu principal` },\n  '4': { pantalla: 'HABITOS', texto: `Hablemos de tus habitos.${LF}${LF}Que deseas hacer?${LF}${LF}1. Crear nuevo habito${LF}2. Consultar mis habitos${LF}3. Pausar o reactivar un habito${LF}4. Eliminar un habito${LF}9. Volver al menu principal` },\n  '5': { pantalla: 'LISTAS', texto: `Vamos con tus listas.${LF}${LF}Que deseas hacer?${LF}${LF}1. Crear nueva lista${LF}2. Agregar item a una lista existente${LF}3. Ver una lista y sus items${LF}4. Marcar item como completado${LF}5. Eliminar item${LF}9. Volver al menu principal` },\n  '6': { pantalla: 'REPORTES', texto: `Veamos tus reportes.${LF}${LF}Que deseas hacer?${LF}${LF}1. Resumen de citas (hoy y proximos 7 dias)${LF}2. Resumen de tareas por estado${LF}3. Resumen de habitos activos${LF}4. Reporte de uso del bot (solo administrador)${LF}5. Productividad por usuario (todos los usuarios)${LF}9. Volver al menu principal` },\n  '7': { pantalla: 'CONFIGURACION', texto: `Esta es tu configuracion.${LF}${LF}Que deseas hacer?${LF}${LF}1. Ver mi perfil${LF}2. Actualizar mi nombre${LF}9. Volver al menu principal` },\n  '8': { pantalla: 'ADMINISTRADOR', texto: `Panel de administrador.${LF}${LF}Que deseas hacer?${LF}${LF}1. Ver usuarios registrados${LF}2. Ver ultimos 5 logs del flujo${LF}3. Gestionar permisos de un usuario${LF}4. Gestionar rol de un usuario${LF}9. Volver al menu principal` }\n};\nconst TEXTO_SUBMENU = {};\nconst NOMBRE_VISIBLE = { AGENDA:'Agenda', TAREAS:'Tareas', RECORDATORIOS:'Recordatorios', HABITOS:'Habitos', LISTAS:'Listas', REPORTES:'Reportes', CONFIGURACION:'Configuracion', ADMINISTRADOR:'Administrador', MENU_PRINCIPAL:'Menu principal' };\nfor (const k of Object.keys(SUBMENUS)) { TEXTO_SUBMENU[SUBMENUS[k].pantalla] = SUBMENUS[k].texto; }\n\nconst SALIR = `0. Cancelar (vuelve a %S)${LF}9. Ir al menu principal`;\nfunction pasoSalida(subNombre) { return SALIR.replace('%S', subNombre); }\nfunction invalida(nombrePantalla, opciones) {\n  return `Ups, esa opcion no existe en este menu.${LF}${LF}Por favor escribe uno de los numeros que ves en pantalla.${LF}${LF}Estas en: ${nombrePantalla}${LF}Opciones disponibles: ${opciones}`;\n}\n\n// ================= HELPERS =================\nfunction fechaFormatoOk(s) { if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(s)) return false; const d = new Date(s + 'T00:00:00-05:00'); return !isNaN(d.getTime()); }\nfunction horaFormatoOk(s) { return /^([01]\\d|2[0-3]):[0-5]\\d$/.test(s); }\nfunction esFutura(s) { return s > hoy; }\nfunction addDays(iso, n) { const d = new Date(iso + 'T00:00:00-05:00'); d.setDate(d.getDate() + n); const p = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit' }).formatToParts(d).reduce((a, x) => { a[x.type] = x.value; return a; }, {}); return `${p.year}-${p.month}-${p.day}`; }\nfunction nuevoId(pref) { return pref + '-' + Date.now().toString(36).toUpperCase() + Math.floor(Math.random() * 900 + 100); }\nconst norm = (s) => String(s == null ? '' : s).trim().toLowerCase();\n\n// Tolera errores comunes de digitacion en menus numericos: espacios de mas,\n// puntuacion pegada al numero (\"5.\", \"5,\", \"5)\") o el prefijo \"opcion \".\n// Solo se usa donde se indica explicitamente; no cambia el comportamiento\n// global del bot para no afectar flujos ya probados.\nfunction normalizarOpcion(raw) {\n  let s = String(raw == null ? '' : raw).trim();\n  s = s.replace(/^opcion\\s*:?\\s*/i, '');\n  s = s.replace(/[\\s.,;:)\\]]+$/, '');\n  return s.trim();\n}\n\n// Normaliza horas/fechas que Google Sheets pudo haber reinterpretado como\n// valores de tiempo/fecha (serial number o ISO con fecha epoca 1899-12-30),\n// para que las comparaciones de texto (duplicados, conflictos) funcionen\n// sin importar como quedo guardado el dato en la hoja.\nfunction normalizeHora(v) {\n  if (v === null || v === undefined || v === '') return '';\n  const s = String(v).trim();\n  let m = s.match(/T(\\d{1,2}):(\\d{2})/);\n  if (m) return `${m[1].padStart(2,'0')}:${m[2]}`;\n  m = s.match(/^(\\d{1,2}):(\\d{2})/);\n  if (m) return `${m[1].padStart(2,'0')}:${m[2]}`;\n  const num = Number(s);\n  if (s !== '' && !isNaN(num) && num >= 0 && num < 1) {\n    const totalMin = Math.round(num * 24 * 60);\n    const hh = Math.floor(totalMin / 60) % 24;\n    const mm = totalMin % 60;\n    return `${String(hh).padStart(2,'0')}:${String(mm).padStart(2,'0')}`;\n  }\n  return s;\n}\nfunction normalizeFecha(v) {\n  if (v === null || v === undefined || v === '') return '';\n  const s = String(v).trim();\n  let m = s.match(/^(\\d{4}-\\d{2}-\\d{2})/);\n  if (m) return m[1];\n  const num = Number(s);\n  if (s !== '' && !isNaN(num) && num > 20000 && num < 90000) {\n    const epoch = new Date(Date.UTC(1899, 11, 30));\n    epoch.setUTCDate(epoch.getUTCDate() + Math.floor(num));\n    return epoch.toISOString().slice(0, 10);\n  }\n  return s;\n}\n\n// Normalizar horas/fechas por si Google Sheets las reinterpreto como valores de tiempo/fecha\ncitRows.forEach(c => { c.fecha = normalizeFecha(c.fecha); c.hora = normalizeHora(c.hora); });\ntarRows.forEach(t => { t.fecha_objetivo = normalizeFecha(t.fecha_objetivo); });\nhabRows.forEach(h => { h.hora_recordatorio = normalizeHora(h.hora_recordatorio); });\n\n// Datos por usuario\nconst misCitas = citRows.filter(c => String(c.creado_por) === telegram_user);\nconst misTareas = tarRows.filter(t => String(t.creado_por) === telegram_user);\nconst misHabitos = habRows.filter(h => String(h.creado_por) === telegram_user);\nconst misListas = lisRows.filter(l => String(l.creado_por) === telegram_user);\n\n// ================= RESULTADO =================\nlet out = {\n  output: null,\n  nueva_pantalla: pantalla_actual,\n  nuevo_paso: '0',\n  nuevos_datos: datos,\n  log_pantalla: pantalla_actual,\n  log_opcion: input,\n  log_resultado: 'ok',\n  write_target: 'none',\n  write_rows: []\n};\nfunction responder(text, pantalla, paso, resultado) {\n  out.output = text;\n  out.nueva_pantalla = pantalla;\n  out.nuevo_paso = String(paso === undefined ? '0' : paso);\n  if (resultado) out.log_resultado = resultado;\n}\nfunction irMenu() { responder(MENU_PRINCIPAL_TEXT, 'MENU_PRINCIPAL', '0'); out.nuevos_datos = {}; }\n\n// ================= ROUTER PRINCIPAL =================\nfunction main() {\n  // Bloqueo global: si el usuario existe y su acceso fue desactivado (permitido=false),\n  // no puede navegar por ninguna parte del bot, sin importar el input o la pantalla.\n  if (usuario && !permitidoTrue(usuario.permitido)) {\n    out.output = `Tu acceso a AgendaBot fue desactivado por un administrador.${LF}${LF}Si crees que esto es un error, contacta a un administrador.`;\n    out.nueva_pantalla = 'MENU_PRINCIPAL';\n    out.nuevo_paso = '0';\n    out.nuevos_datos = {};\n    out.log_resultado = 'acceso_denegado';\n    return;\n  }\n  // Global: reset y 9\n  if (esReset) { irMenu(); out.log_opcion = 'reset'; return; }\n  if (pantallaCorrupta) {\n    out.output = `Tu sesion se reinicio por un problema tecnico. Empecemos de nuevo.${LF}${LF}${MENU_PRINCIPAL_TEXT}`;\n    out.nueva_pantalla = 'MENU_PRINCIPAL'; out.nuevo_paso = '0'; out.nuevos_datos = {}; out.log_resultado = 'sesion_reiniciada';\n    return;\n  }\n  if (input === '9' && pantalla_actual !== 'MENU_PRINCIPAL') { irMenu(); return; }\n\n  // ---------- MENU PRINCIPAL ----------\n  if (pantalla_actual === 'MENU_PRINCIPAL') {\n    if (input === '0') { responder(AYUDA_TEXT, 'MENU_PRINCIPAL', '0'); return; }\n    if (['1','2','3','4','5','6','7'].includes(input)) { responder(SUBMENUS[input].texto, SUBMENUS[input].pantalla, '0'); out.nuevos_datos = {}; return; }\n    if (input === '8') {\n      if (esAdmin) { responder(SUBMENUS['8'].texto, 'ADMINISTRADOR', '0'); out.nuevos_datos = {}; return; }\n      responder(invalida('Menu principal', '0 al 7 (la opcion 8 requiere permisos de administrador)'), 'MENU_PRINCIPAL', '0', 'sin_permiso'); return;\n    }\n    responder(invalida('Menu principal', '0 al 8'), 'MENU_PRINCIPAL', '0', 'opcion_invalida'); return;\n  }\n\n  // ---------- SUBMENUS (tope) ----------\n  if (paso_actual === '0' && ['AGENDA','TAREAS','RECORDATORIOS','HABITOS','LISTAS','REPORTES','CONFIGURACION','ADMINISTRADOR'].includes(pantalla_actual)) {\n    return submenuTope();\n  }\n\n  // ---------- Pantallas de resultado/consulta (paso 0): 0 vuelve al padre, 9 menu ----------\n  const PADRE_CONSULTA = {\n    AGENDA_CONSULTAR:'AGENDA', TAREAS_CONSULTAR:'TAREAS', RECORDATORIOS_VER:'RECORDATORIOS', HABITOS_CONSULTAR:'HABITOS',\n    LISTAS_VER:'LISTAS', REPORTES_RESULTADO:'REPORTES', CONFIGURACION_PERFIL:'CONFIGURACION', ADMINISTRADOR_USUARIOS:'ADMINISTRADOR', ADMINISTRADOR_LOGS:'ADMINISTRADOR'\n  };\n  if (paso_actual === '0' && Object.prototype.hasOwnProperty.call(PADRE_CONSULTA, pantalla_actual)) {\n    const padre = PADRE_CONSULTA[pantalla_actual];\n    if (input === '0') { responder(TEXTO_SUBMENU[padre], padre, '0'); return; }\n    responder(invalida(NOMBRE_VISIBLE[padre] + ' (consulta)', `0 para volver a ${NOMBRE_VISIBLE[padre]}, o 9 para ir al menu principal`), pantalla_actual, '0', 'opcion_invalida'); return;\n  }\n\n  // ---------- Pantallas de exito (_EXITO): 1 vuelve al padre, 9 menu ----------\n  const PADRE_EXITO = {\n    AGENDA_NUEVA_EXITO:'AGENDA', TAREAS_NUEVA_EXITO:'TAREAS', HABITOS_NUEVO_EXITO:'HABITOS',\n    LISTAS_NUEVA_EXITO:'LISTAS', LISTAS_AGREGAR_ITEM_EXITO:'LISTAS', CONFIGURACION_NOMBRE_EXITO:'CONFIGURACION'\n  };\n  if (paso_actual === '0' && Object.prototype.hasOwnProperty.call(PADRE_EXITO, pantalla_actual)) {\n    const padre = PADRE_EXITO[pantalla_actual];\n    if (input === '1') { responder(TEXTO_SUBMENU[padre], padre, '0'); return; }\n    responder(invalida(NOMBRE_VISIBLE[padre], `1 para volver a ${NOMBRE_VISIBLE[padre]}, o 9 para ir al menu principal`), pantalla_actual, '0', 'opcion_invalida'); return;\n  }\n\n  // ---------- Reporte de productividad por usuario: salida con opciones 1/2 (no 0/9) ----------\n  if (paso_actual === '0' && pantalla_actual === 'REPORTES_PRODUCTIVIDAD') {\n    const opt = normalizarOpcion(input);\n    if (opt === '1') { responder(TEXTO_SUBMENU['REPORTES'], 'REPORTES', '0'); return; }\n    if (opt === '2') { irMenu(); return; }\n    responder(invalida('Reportes (productividad por usuario)', '1 para volver al menu Reportes, 2 para ir al menu principal'), 'REPORTES_PRODUCTIVIDAD', '0', 'opcion_invalida'); return;\n  }\n\n  // ---------- Wizards / acciones (paso != 0) ----------\n  if (pantalla_actual === 'AGENDA_NUEVA') return wizAgendaNueva();\n  if (pantalla_actual === 'AGENDA_REPROGRAMAR') return accCita('reprogramar');\n  if (pantalla_actual === 'AGENDA_CANCELAR') return accCita('cancelar');\n  if (pantalla_actual === 'AGENDA_COMPLETAR') return accCita('completar');\n  if (pantalla_actual === 'TAREAS_NUEVA') return wizTareaNueva();\n  if (pantalla_actual === 'TAREAS_CAMBIAR_ESTADO') return accTareaEstado();\n  if (pantalla_actual === 'TAREAS_ELIMINAR') return accTareaEliminar();\n  if (pantalla_actual === 'HABITOS_NUEVO') return wizHabitoNuevo();\n  if (pantalla_actual === 'HABITOS_PAUSAR') return accHabito('pausar');\n  if (pantalla_actual === 'HABITOS_ELIMINAR') return accHabito('eliminar');\n  if (pantalla_actual === 'LISTAS_NUEVA') return wizListaNueva();\n  if (pantalla_actual === 'LISTAS_AGREGAR_ITEM') return wizAgregarItem();\n  if (pantalla_actual === 'LISTAS_VER') return verLista();\n  if (pantalla_actual === 'LISTAS_MARCAR_ITEM') return accItem('marcar');\n  if (pantalla_actual === 'LISTAS_ELIMINAR_ITEM') return accItem('eliminar');\n  if (pantalla_actual === 'CONFIGURACION_NOMBRE') return wizNombre();\n  if (pantalla_actual === 'ADMINISTRADOR_PERMISOS') return adminPermisos();\n  if (pantalla_actual === 'ADMINISTRADOR_ROLES') return adminRoles();\n\n  // Fallback: menu\n  irMenu(); out.log_resultado = 'fallback_menu';\n}\n\n// ---------- SUBMENU tope: usuario eligio una opcion del submenu ----------\nfunction submenuTope() {\n  const P = pantalla_actual;\n  if (P === 'AGENDA') {\n    if (input === '1') { out.nuevos_datos = { flujo:'AGENDA_NUEVA' }; return responder(`Empecemos a crear tu cita.${LF}${LF}Paso 1 de 6${LF}Cual es la fecha de la cita?${LF}Formato: YYYY-MM-DD (debe ser una fecha futura, no puede ser hoy ni una fecha pasada)${LF}Ejemplo: 2025-12-20${LF}${pasoSalida('Agenda')}`, 'AGENDA_NUEVA', '1'); }\n    if (input === '2') return agendaConsultar();\n    if (input === '3') return iniciarAccCita('reprogramar','Reprogramar');\n    if (input === '4') return iniciarAccCita('cancelar','Cancelar');\n    if (input === '5') return iniciarAccCita('completar','Marcar como completada');\n    return responder(invalida('Agenda','1 al 5, o 9 para volver al menu principal'), 'AGENDA','0','opcion_invalida');\n  }\n  if (P === 'TAREAS') {\n    if (input === '1') { out.nuevos_datos = { flujo:'TAREAS_NUEVA' }; return responder(`Vamos a crear una tarea.${LF}${LF}Paso 1 de 3${LF}Cual es el titulo de la tarea?${LF}${pasoSalida('Tareas')}`, 'TAREAS_NUEVA', '1'); }\n    if (input === '2') return tareasConsultar();\n    if (input === '3') return iniciarAccTarea('estado','Cambiar estado');\n    if (input === '4') return iniciarAccTarea('eliminar','Eliminar o cancelar');\n    return responder(invalida('Tareas','1 al 4, o 9 para volver al menu principal'), 'TAREAS','0','opcion_invalida');\n  }\n  if (P === 'RECORDATORIOS') {\n    if (input === '1') return recordatoriosVer();\n    return responder(invalida('Recordatorios','1, o 9 para volver al menu principal'), 'RECORDATORIOS','0','opcion_invalida');\n  }\n  if (P === 'HABITOS') {\n    if (input === '1') { out.nuevos_datos = { flujo:'HABITOS_NUEVO' }; return responder(`Vamos a crear un habito.${LF}${LF}Paso 1 de 3${LF}Cual es el nombre del habito?${LF}${pasoSalida('Habitos')}`, 'HABITOS_NUEVO', '1'); }\n    if (input === '2') return habitosConsultar();\n    if (input === '3') return iniciarAccHabito('pausar','Pausar o reactivar');\n    if (input === '4') return iniciarAccHabito('eliminar','Eliminar');\n    return responder(invalida('Habitos','1 al 4, o 9 para volver al menu principal'), 'HABITOS','0','opcion_invalida');\n  }\n  if (P === 'LISTAS') {\n    if (input === '1') { out.nuevos_datos = { flujo:'LISTAS_NUEVA' }; return responder(`Vamos a crear una lista.${LF}${LF}Paso 1 de 2${LF}Cual es el nombre de la lista?${LF}${pasoSalida('Listas')}`, 'LISTAS_NUEVA', '1'); }\n    if (input === '2') return iniciarAgregarItem();\n    if (input === '3') return iniciarVerLista();\n    if (input === '4') return iniciarAccItem('marcar','Marcar item como completado');\n    if (input === '5') return iniciarAccItem('eliminar','Eliminar item');\n    return responder(invalida('Listas','1 al 5, o 9 para volver al menu principal'), 'LISTAS','0','opcion_invalida');\n  }\n  if (P === 'REPORTES') {\n    const opt = normalizarOpcion(input);\n    if (['1','2','3'].includes(opt)) return reporte(opt);\n    if (opt === '4') { if (esAdmin) return reporte('4'); return responder(invalida('Reportes','1 al 3 y 5 (la opcion 4 requiere permisos de administrador), o 9 para volver al menu principal'), 'REPORTES','0','sin_permiso'); }\n    if (opt === '5') return reporteProductividadUsuario();\n    return responder(invalida('Reportes','1 al 5, o 9 para volver al menu principal'), 'REPORTES','0','opcion_invalida');\n  }\n  if (P === 'CONFIGURACION') {\n    if (input === '1') return configPerfil();\n    if (input === '2') { out.nuevos_datos = { flujo:'CONFIGURACION_NOMBRE' }; return responder(`Actualizar tu nombre.${LF}${LF}Escribe tu nuevo nombre.${LF}${pasoSalida('Configuracion')}`, 'CONFIGURACION_NOMBRE', '1'); }\n    return responder(invalida('Configuracion','1 al 2, o 9 para volver al menu principal'), 'CONFIGURACION','0','opcion_invalida');\n  }\n  if (P === 'ADMINISTRADOR') {\n    if (!esAdmin) { return responder(invalida('Menu principal','0 al 7 (la opcion 8 requiere permisos de administrador)'), 'MENU_PRINCIPAL','0','sin_permiso'); }\n    if (input === '1') return adminUsuarios();\n    if (input === '2') return adminLogs();\n    if (input === '3') return iniciarAdminPermisos();\n    if (input === '4') return iniciarAdminRoles();\n    return responder(invalida('Administrador','1 al 4, o 9 para volver al menu principal'), 'ADMINISTRADOR','0','opcion_invalida');\n  }\n}\n\n// ================= AGENDA =================\nfunction agendaConsultar() {\n  const items = misCitas.filter(c => norm(c.estado) !== 'cancelada').slice().sort((a,b)=>String(a.fecha+a.hora).localeCompare(String(b.fecha+b.hora)));\n  let t = `Tu agenda:${LF}${LF}`;\n  if (!items.length) t += `(No tienes citas registradas.)${LF}`;\n  else items.slice(0,20).forEach(c => { t += `- ${c.fecha} ${c.hora} ${c.nombre} [${c.estado}] (${c.motivo}) ID: ${c.id_cita}${LF}`; });\n  t += `${LF}0. Volver a Agenda${LF}9. Ir al menu principal`;\n  responder(t, 'AGENDA_CONSULTAR', '0');\n}\nfunction iniciarAccCita(modo, label) {\n  const items = misCitas.filter(c => modo==='completar' ? norm(c.estado)!=='cancelada' && norm(c.estado)!=='completada' : norm(c.estado)!=='cancelada');\n  if (!items.length) { responder(`No tienes citas disponibles para ${label.toLowerCase()}.${LF}${LF}${TEXTO_SUBMENU['AGENDA']}`, 'AGENDA', '0', 'sin_datos'); return; }\n  let t = `${label} una cita.${LF}${LF}Estas son tus citas:${LF}`;\n  items.slice(0,20).forEach(c => { t += `- ${c.id_cita}: ${c.fecha} ${c.hora} ${c.nombre} [${c.estado}]${LF}`; });\n  t += `${LF}Escribe el ID de la cita (ej. ${items[0].id_cita}).${LF}${pasoSalida('Agenda')}`;\n  const pant = modo==='reprogramar'?'AGENDA_REPROGRAMAR':(modo==='cancelar'?'AGENDA_CANCELAR':'AGENDA_COMPLETAR');\n  out.nuevos_datos = { flujo: pant, modo: modo };\n  responder(t, pant, 'pick_id');\n}\nfunction accCita(modo) {\n  const pant = pantalla_actual;\n  if (input === '0') { responder(TEXTO_SUBMENU['AGENDA'], 'AGENDA', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  const d = datos || {};\n  if (paso_actual === 'pick_id') {\n    const cita = misCitas.find(c => String(c.id_cita) === input);\n    if (!cita) { responder(`No encontre una cita con ese ID entre las tuyas. Revisa e intenta de nuevo.${LF}${pasoSalida('Agenda')}`, pant, 'pick_id', 'id_no_encontrado'); return; }\n    d.id_cita = cita.id_cita;\n    if (modo === 'reprogramar') { out.nuevos_datos = d; responder(`Cita ${cita.id_cita} (${cita.fecha} ${cita.hora}).${LF}${LF}Nueva fecha (YYYY-MM-DD, futura, no hoy).${LF}Ejemplo: 2025-12-20${LF}${pasoSalida('Agenda')}`, pant, 'fecha'); return; }\n    // cancelar / completar: confirmar\n    out.nuevos_datos = d;\n    const verbo = modo === 'cancelar' ? 'cancelar' : 'marcar como completada';\n    responder(`Confirmas ${verbo} la cita ${cita.id_cita} (${cita.fecha} ${cita.hora} ${cita.nombre})?${LF}${LF}1. Confirmar${LF}2. No, elegir otra${LF}${pasoSalida('Agenda')}`, pant, 'confirm'); return;\n  }\n  if (modo === 'reprogramar' && paso_actual === 'fecha') {\n    if (!fechaFormatoOk(input)) { responder(`Formato de fecha invalido. Usa YYYY-MM-DD (ej. 2025-12-20).${LF}${pasoSalida('Agenda')}`, pant, 'fecha', 'error_validacion'); return; }\n    if (!esFutura(input)) { responder(`La fecha debe ser futura (posterior a hoy ${hoy}). No se permite hoy ni una fecha pasada.${LF}${pasoSalida('Agenda')}`, pant, 'fecha', 'error_validacion'); return; }\n    d.fecha = input; out.nuevos_datos = d;\n    responder(`Nueva hora (HH:MM, 24h).${LF}Ejemplo: 14:30${LF}${pasoSalida('Agenda')}`, pant, 'hora'); return;\n  }\n  if (modo === 'reprogramar' && paso_actual === 'hora') {\n    if (!horaFormatoOk(input)) { responder(`Formato de hora invalido. Usa HH:MM (ej. 14:30).${LF}${pasoSalida('Agenda')}`, pant, 'hora', 'error_validacion'); return; }\n    const conflicto = citRows.find(c => String(c.id_cita) !== String(d.id_cita) && norm(c.estado) !== 'cancelada' && String(c.fecha) === String(d.fecha) && String(c.hora) === input);\n    if (conflicto) { responder(`Ya existe una cita para ${d.fecha} a las ${input}. Elige otra hora.${LF}${pasoSalida('Agenda')}`, pant, 'hora', 'conflicto_horario'); return; }\n    d.hora = input; out.nuevos_datos = d;\n    responder(`Reprogramar cita ${d.id_cita} para ${d.fecha} ${d.hora}?${LF}${LF}1. Confirmar y guardar${LF}2. Editar${LF}${pasoSalida('Agenda')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') {\n      if (modo === 'reprogramar') { out.nuevos_datos = { flujo:pant, modo:modo, id_cita:d.id_cita }; responder(`Nueva fecha (YYYY-MM-DD, futura).${LF}${pasoSalida('Agenda')}`, pant, 'fecha'); return; }\n      // cancelar/completar editar => volver a pedir id\n      return iniciarAccCita(modo, modo==='cancelar'?'Cancelar':'Marcar como completada');\n    }\n    if (input === '1') {\n      const cita = misCitas.find(c => String(c.id_cita) === String(d.id_cita));\n      if (!cita) { responder(`No encontre la cita ${d.id_cita}. Vuelve a intentarlo.${LF}${LF}${TEXTO_SUBMENU['AGENDA']}`, 'AGENDA','0','id_no_encontrado'); out.nuevos_datos = {}; return; }\n      const row = Object.assign({}, cita);\n      let msg;\n      if (modo === 'reprogramar') { row.fecha = d.fecha; row.hora = d.hora; row.estado = 'pendiente'; msg = `Listo! Tu cita ${d.id_cita} fue reprogramada para ${d.fecha} a las ${d.hora}.`; }\n      else if (modo === 'cancelar') { row.estado = 'cancelada'; msg = `Listo! Tu cita ${d.id_cita} fue cancelada.`; }\n      else { row.estado = 'completada'; msg = `Listo! Tu cita ${d.id_cita} fue marcada como completada.`; }\n      out.write_target = 'CITAS'; out.write_rows = [row];\n      responder(`${msg}${LF}${LF}${TEXTO_SUBMENU['AGENDA']}`, 'AGENDA', '0'); out.nuevos_datos = {}; return;\n    }\n    responder(invalida('Agenda','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  // fallback\n  responder(TEXTO_SUBMENU['AGENDA'], 'AGENDA', '0');\n}\nfunction wizAgendaNueva() {\n  const pant = 'AGENDA_NUEVA';\n  if (input === '0') { responder(TEXTO_SUBMENU['AGENDA'], 'AGENDA', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  const d = datos || {}; d.flujo = pant;\n  if (paso_actual === '1') {\n    if (!fechaFormatoOk(input)) { responder(`Formato de fecha invalido. Usa YYYY-MM-DD (ej. 2025-12-20).${LF}${pasoSalida('Agenda')}`, pant, '1', 'error_validacion'); return; }\n    if (!esFutura(input)) { responder(`La fecha debe ser futura (posterior a hoy ${hoy}). No se permite hoy ni pasado.${LF}${pasoSalida('Agenda')}`, pant, '1', 'error_validacion'); return; }\n    d.fecha = input; out.nuevos_datos = d;\n    responder(`Paso 2 de 6${LF}A que hora sera la cita? (HH:MM, 24h)${LF}Ejemplo: 14:30${LF}${pasoSalida('Agenda')}`, pant, '2'); return;\n  }\n  if (paso_actual === '2') {\n    if (!horaFormatoOk(input)) { responder(`Formato de hora invalido. Usa HH:MM (ej. 14:30).${LF}${pasoSalida('Agenda')}`, pant, '2', 'error_validacion'); return; }\n    const conflicto = citRows.find(c => norm(c.estado) !== 'cancelada' && String(c.fecha) === String(d.fecha) && String(c.hora) === input);\n    if (conflicto) { responder(`Ya existe una cita para ${d.fecha} a las ${input}. Elige otra hora.${LF}${pasoSalida('Agenda')}`, pant, '2', 'conflicto_horario'); return; }\n    d.hora = input; out.nuevos_datos = d;\n    responder(`Paso 3 de 6${LF}A nombre de quien es la cita? Escribe el nombre completo.${LF}${pasoSalida('Agenda')}`, pant, '3'); return;\n  }\n  if (paso_actual === '3') {\n    if (!input) { responder(`El nombre no puede estar vacio.${LF}${pasoSalida('Agenda')}`, pant, '3', 'error_validacion'); return; }\n    d.nombre = input; out.nuevos_datos = d;\n    responder(`Paso 4 de 6${LF}Cuentame brevemente el motivo de la cita.${LF}Ejemplo: Asesoria tecnica${LF}${pasoSalida('Agenda')}`, pant, '4'); return;\n  }\n  if (paso_actual === '4') {\n    if (!input) { responder(`El motivo no puede estar vacio.${LF}${pasoSalida('Agenda')}`, pant, '4', 'error_validacion'); return; }\n    d.motivo = input; out.nuevos_datos = d;\n    responder(`Paso 5 de 6${LF}Como sera la atencion?${LF}1. Presencial${LF}2. Virtual${LF}3. Llamada${LF}${pasoSalida('Agenda')}`, pant, '5'); return;\n  }\n  if (paso_actual === '5') {\n    const map = { '1':'Presencial', '2':'Virtual', '3':'Llamada' };\n    if (!map[input]) { responder(invalida('Agenda (paso 5)','1 al 3, o 0/9 para salir'), pant, '5', 'opcion_invalida'); return; }\n    d.canal = map[input]; out.nuevos_datos = d;\n    responder(`Paso 6 de 6 (confirmacion)${LF}Revisa la informacion de tu cita:${LF}Fecha: ${d.fecha}${LF}Hora: ${d.hora}${LF}Cliente: ${d.nombre}${LF}Motivo: ${d.motivo}${LF}Canal: ${d.canal}${LF}${LF}1. Confirmar y guardar${LF}2. Editar informacion${LF}${pasoSalida('Agenda')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { out.nuevos_datos = { flujo:pant }; responder(`Volvamos a empezar.${LF}${LF}Paso 1 de 6${LF}Cual es la fecha de la cita? (YYYY-MM-DD, futura)${LF}${pasoSalida('Agenda')}`, pant, '1'); return; }\n    if (input === '1') {\n      // revalidar conflicto por seguridad\n      const conflicto = citRows.find(c => norm(c.estado) !== 'cancelada' && String(c.fecha) === String(d.fecha) && String(c.hora) === String(d.hora));\n      if (conflicto) { out.nuevos_datos = d; responder(`Ya existe una cita para ${d.fecha} a las ${d.hora}. Elige otra hora.${LF}${pasoSalida('Agenda')}`, pant, '2', 'conflicto_horario'); return; }\n      const id = nuevoId('CITA');\n      out.write_target = 'CITAS';\n      out.write_rows = [{ id_cita:id, fecha:d.fecha, hora:d.hora, nombre:d.nombre, motivo:d.motivo, canal:d.canal, estado:'pendiente', creado_por:telegram_user, timestamp_creacion:timestamp }];\n      responder(`Listo! Tu cita quedo agendada correctamente.${LF}ID de la cita: ${id}${LF}${LF}Que deseas hacer ahora?${LF}1. Volver a Agenda${LF}9. Ir al menu principal`, 'AGENDA_NUEVA_EXITO', '0'); out.nuevos_datos = {}; return;\n    }\n    out.nuevos_datos = d; responder(invalida('Agenda (confirmacion)','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  out.nuevos_datos = d; responder(TEXTO_SUBMENU['AGENDA'], 'AGENDA', '0');\n}\n\n// ================= TAREAS =================\nfunction tareasConsultar() {\n  const items = misTareas.filter(t => norm(t.estado) !== 'cancelada');\n  let t = `Tus tareas:${LF}${LF}`;\n  if (!items.length) t += `(No tienes tareas registradas.)${LF}`;\n  else items.slice(0,20).forEach(x => { t += `- ${x.titulo} [${x.prioridad}] estado: ${x.estado} (vence ${x.fecha_objetivo}) ID: ${x.id_tarea}${LF}`; });\n  t += `${LF}0. Volver a Tareas${LF}9. Ir al menu principal`;\n  responder(t, 'TAREAS_CONSULTAR', '0');\n}\nfunction iniciarAccTarea(modo, label) {\n  const items = misTareas.filter(t => norm(t.estado) !== 'cancelada');\n  if (!items.length) { responder(`No tienes tareas disponibles para ${label.toLowerCase()}.${LF}${LF}${TEXTO_SUBMENU['TAREAS']}`, 'TAREAS', '0', 'sin_datos'); return; }\n  let t = `${label} de una tarea.${LF}${LF}Tus tareas:${LF}`;\n  items.slice(0,20).forEach(x => { t += `- ${x.id_tarea}: ${x.titulo} [${x.estado}]${LF}`; });\n  t += `${LF}Escribe el ID de la tarea.${LF}${pasoSalida('Tareas')}`;\n  const pant = modo==='estado'?'TAREAS_CAMBIAR_ESTADO':'TAREAS_ELIMINAR';\n  out.nuevos_datos = { flujo:pant };\n  responder(t, pant, 'pick_id');\n}\nfunction accTareaEstado() {\n  const pant = 'TAREAS_CAMBIAR_ESTADO'; const d = datos || {};\n  if (input === '0') { responder(TEXTO_SUBMENU['TAREAS'], 'TAREAS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  if (paso_actual === 'pick_id') {\n    const tarea = misTareas.find(t => String(t.id_tarea) === input);\n    if (!tarea) { responder(`No encontre una tarea con ese ID entre las tuyas.${LF}${pasoSalida('Tareas')}`, pant, 'pick_id', 'id_no_encontrado'); return; }\n    d.id_tarea = tarea.id_tarea; out.nuevos_datos = d;\n    responder(`Nuevo estado para \"${tarea.titulo}\":${LF}1. Pendiente${LF}2. En progreso${LF}3. Completada${LF}4. Cancelada${LF}${pasoSalida('Tareas')}`, pant, 'estado'); return;\n  }\n  if (paso_actual === 'estado') {\n    const map = { '1':'pendiente','2':'en progreso','3':'completada','4':'cancelada' };\n    if (!map[input]) { responder(invalida('Tareas (estado)','1 al 4, o 0/9 para salir'), pant, 'estado', 'opcion_invalida'); return; }\n    const tarea = misTareas.find(t => String(t.id_tarea) === String(d.id_tarea));\n    if (!tarea) { responder(`No encontre la tarea ${d.id_tarea}.${LF}${LF}${TEXTO_SUBMENU['TAREAS']}`, 'TAREAS','0','id_no_encontrado'); out.nuevos_datos = {}; return; }\n    const row = Object.assign({}, tarea); row.estado = map[input];\n    out.write_target = 'TAREAS'; out.write_rows = [row];\n    responder(`Listo! La tarea ${d.id_tarea} cambio a estado \"${map[input]}\".${LF}${LF}${TEXTO_SUBMENU['TAREAS']}`, 'TAREAS', '0'); out.nuevos_datos = {}; return;\n  }\n  responder(TEXTO_SUBMENU['TAREAS'], 'TAREAS', '0');\n}\nfunction accTareaEliminar() {\n  const pant = 'TAREAS_ELIMINAR'; const d = datos || {};\n  if (input === '0') { responder(TEXTO_SUBMENU['TAREAS'], 'TAREAS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  if (paso_actual === 'pick_id') {\n    const tarea = misTareas.find(t => String(t.id_tarea) === input);\n    if (!tarea) { responder(`No encontre una tarea con ese ID entre las tuyas.${LF}${pasoSalida('Tareas')}`, pant, 'pick_id', 'id_no_encontrado'); return; }\n    d.id_tarea = tarea.id_tarea; out.nuevos_datos = d;\n    responder(`Confirmas cancelar/eliminar la tarea \"${tarea.titulo}\" (${tarea.id_tarea})?${LF}1. Confirmar${LF}2. No${LF}${pasoSalida('Tareas')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { responder(TEXTO_SUBMENU['TAREAS'], 'TAREAS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n    if (input === '1') {\n      const tarea = misTareas.find(t => String(t.id_tarea) === String(d.id_tarea));\n      if (!tarea) { responder(`No encontre la tarea ${d.id_tarea}.${LF}${LF}${TEXTO_SUBMENU['TAREAS']}`, 'TAREAS','0','id_no_encontrado'); out.nuevos_datos = {}; return; }\n      const row = Object.assign({}, tarea); row.estado = 'cancelada';\n      out.write_target = 'TAREAS'; out.write_rows = [row];\n      responder(`Listo! La tarea ${d.id_tarea} fue cancelada.${LF}${LF}${TEXTO_SUBMENU['TAREAS']}`, 'TAREAS', '0'); out.nuevos_datos = {}; return;\n    }\n    responder(invalida('Tareas','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  responder(TEXTO_SUBMENU['TAREAS'], 'TAREAS', '0');\n}\nfunction wizTareaNueva() {\n  const pant = 'TAREAS_NUEVA';\n  if (input === '0') { responder(TEXTO_SUBMENU['TAREAS'], 'TAREAS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  const d = datos || {}; d.flujo = pant;\n  if (paso_actual === '1') {\n    if (!input) { responder(`El titulo no puede estar vacio.${LF}${pasoSalida('Tareas')}`, pant, '1', 'error_validacion'); return; }\n    const dup = misTareas.find(t => norm(t.estado) !== 'cancelada' && norm(t.titulo) === norm(input));\n    if (dup) { responder(`Ya tienes una tarea activa con ese titulo (${dup.id_tarea}). Escribe un titulo distinto.${LF}${pasoSalida('Tareas')}`, pant, '1', 'error_validacion'); return; }\n    d.titulo = input; out.nuevos_datos = d;\n    responder(`Paso 2 de 3${LF}Prioridad?${LF}1. Alta${LF}2. Media${LF}3. Baja${LF}${pasoSalida('Tareas')}`, pant, '2'); return;\n  }\n  if (paso_actual === '2') {\n    const map = { '1':'Alta','2':'Media','3':'Baja' };\n    if (!map[input]) { out.nuevos_datos = d; responder(invalida('Tareas (prioridad)','1 al 3, o 0/9 para salir'), pant, '2', 'opcion_invalida'); return; }\n    d.prioridad = map[input]; out.nuevos_datos = d;\n    responder(`Paso 3 de 3${LF}Fecha objetivo (YYYY-MM-DD, futura, no hoy).${LF}Ejemplo: 2025-12-20${LF}${pasoSalida('Tareas')}`, pant, '3'); return;\n  }\n  if (paso_actual === '3') {\n    if (!fechaFormatoOk(input)) { out.nuevos_datos = d; responder(`Formato de fecha invalido. Usa YYYY-MM-DD.${LF}${pasoSalida('Tareas')}`, pant, '3', 'error_validacion'); return; }\n    if (!esFutura(input)) { out.nuevos_datos = d; responder(`La fecha debe ser futura (posterior a hoy ${hoy}).${LF}${pasoSalida('Tareas')}`, pant, '3', 'error_validacion'); return; }\n    d.fecha_objetivo = input; out.nuevos_datos = d;\n    responder(`Confirmacion${LF}Titulo: ${d.titulo}${LF}Prioridad: ${d.prioridad}${LF}Fecha objetivo: ${d.fecha_objetivo}${LF}${LF}1. Confirmar y guardar${LF}2. Editar informacion${LF}${pasoSalida('Tareas')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { out.nuevos_datos = { flujo:pant }; responder(`Paso 1 de 3${LF}Cual es el titulo de la tarea?${LF}${pasoSalida('Tareas')}`, pant, '1'); return; }\n    if (input === '1') {\n      const id = nuevoId('TAREA');\n      out.write_target = 'TAREAS';\n      out.write_rows = [{ id_tarea:id, titulo:d.titulo, prioridad:d.prioridad, estado:'pendiente', fecha_objetivo:d.fecha_objetivo, creado_por:telegram_user }];\n      responder(`Listo! Tu tarea quedo creada.${LF}ID de la tarea: ${id}${LF}${LF}1. Volver a Tareas${LF}9. Ir al menu principal`, 'TAREAS_NUEVA_EXITO', '0'); out.nuevos_datos = {}; return;\n    }\n    out.nuevos_datos = d; responder(invalida('Tareas (confirmacion)','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  out.nuevos_datos = d; responder(TEXTO_SUBMENU['TAREAS'], 'TAREAS', '0');\n}\n\n// ================= RECORDATORIOS =================\nfunction recordatoriosVer() {\n  const manana = addDays(hoy, 1);\n  const limTareas = addDays(hoy, 3);\n  const citas = misCitas.filter(c => norm(c.estado) !== 'cancelada' && (c.fecha === hoy || c.fecha === manana)).sort((a,b)=>String(a.fecha+a.hora).localeCompare(String(b.fecha+b.hora)));\n  const tareas = misTareas.filter(t => norm(t.estado) === 'pendiente' && t.fecha_objetivo && t.fecha_objetivo >= hoy && t.fecha_objetivo <= limTareas);\n  const habitos = misHabitos.filter(h => norm(h.estado) === 'activo');\n  let t = `Tus proximos recordatorios:${LF}${LF}Citas (hoy y manana): ${citas.length}${LF}`;\n  citas.slice(0,10).forEach(c => { t += `- ${c.fecha} ${c.hora} ${c.nombre}${LF}`; });\n  t += `${LF}Tareas proximas (hasta ${limTareas}): ${tareas.length}${LF}`;\n  tareas.slice(0,10).forEach(x => { t += `- ${x.titulo} (vence ${x.fecha_objetivo}) [${x.prioridad}]${LF}`; });\n  t += `${LF}Habitos activos: ${habitos.length}${LF}`;\n  habitos.slice(0,10).forEach(h => { t += `- ${h.nombre} a las ${h.hora_recordatorio} (${h.frecuencia})${LF}`; });\n  t += `${LF}0. Volver a Recordatorios${LF}9. Ir al menu principal`;\n  responder(t, 'RECORDATORIOS_VER', '0');\n}\n\n// ================= HABITOS =================\nfunction habitosConsultar() {\n  const items = misHabitos;\n  let t = `Tus habitos:${LF}${LF}`;\n  if (!items.length) t += `(No tienes habitos registrados.)${LF}`;\n  else items.slice(0,20).forEach(h => { t += `- ${h.nombre} [${h.estado}] ${h.frecuencia} a las ${h.hora_recordatorio} ID: ${h.id_habito}${LF}`; });\n  t += `${LF}0. Volver a Habitos${LF}9. Ir al menu principal`;\n  responder(t, 'HABITOS_CONSULTAR', '0');\n}\nfunction iniciarAccHabito(modo, label) {\n  const items = misHabitos;\n  if (!items.length) { responder(`No tienes habitos disponibles para ${label.toLowerCase()}.${LF}${LF}${TEXTO_SUBMENU['HABITOS']}`, 'HABITOS', '0', 'sin_datos'); return; }\n  let t = `${label} de un habito.${LF}${LF}Tus habitos:${LF}`;\n  items.slice(0,20).forEach(h => { t += `- ${h.id_habito}: ${h.nombre} [${h.estado}]${LF}`; });\n  t += `${LF}Escribe el ID del habito.${LF}${pasoSalida('Habitos')}`;\n  const pant = modo==='pausar'?'HABITOS_PAUSAR':'HABITOS_ELIMINAR';\n  out.nuevos_datos = { flujo:pant };\n  responder(t, pant, 'pick_id');\n}\nfunction accHabito(modo) {\n  const pant = modo==='pausar'?'HABITOS_PAUSAR':'HABITOS_ELIMINAR'; const d = datos || {};\n  if (input === '0') { responder(TEXTO_SUBMENU['HABITOS'], 'HABITOS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  if (paso_actual === 'pick_id') {\n    const hab = misHabitos.find(h => String(h.id_habito) === input);\n    if (!hab) { responder(`No encontre un habito con ese ID entre los tuyos.${LF}${pasoSalida('Habitos')}`, pant, 'pick_id', 'id_no_encontrado'); return; }\n    d.id_habito = hab.id_habito; out.nuevos_datos = d;\n    if (modo === 'pausar') {\n      const destino = norm(hab.estado) === 'activo' ? 'pausado' : 'activo';\n      responder(`El habito \"${hab.nombre}\" esta ${hab.estado}. Confirmas cambiarlo a \"${destino}\"?${LF}1. Confirmar${LF}2. No${LF}${pasoSalida('Habitos')}`, pant, 'confirm'); return;\n    }\n    responder(`Confirmas eliminar el habito \"${hab.nombre}\" (${hab.id_habito})?${LF}1. Confirmar${LF}2. No${LF}${pasoSalida('Habitos')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { responder(TEXTO_SUBMENU['HABITOS'], 'HABITOS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n    if (input === '1') {\n      const hab = misHabitos.find(h => String(h.id_habito) === String(d.id_habito));\n      if (!hab) { responder(`No encontre el habito ${d.id_habito}.${LF}${LF}${TEXTO_SUBMENU['HABITOS']}`, 'HABITOS','0','id_no_encontrado'); out.nuevos_datos = {}; return; }\n      const row = Object.assign({}, hab);\n      let msg;\n      if (modo === 'pausar') { row.estado = norm(hab.estado) === 'activo' ? 'pausado' : 'activo'; msg = `Listo! El habito ${d.id_habito} quedo \"${row.estado}\".`; }\n      else { row.estado = 'eliminado'; msg = `Listo! El habito ${d.id_habito} fue eliminado.`; }\n      out.write_target = 'HABITOS'; out.write_rows = [row];\n      responder(`${msg}${LF}${LF}${TEXTO_SUBMENU['HABITOS']}`, 'HABITOS', '0'); out.nuevos_datos = {}; return;\n    }\n    responder(invalida('Habitos','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  responder(TEXTO_SUBMENU['HABITOS'], 'HABITOS', '0');\n}\nfunction wizHabitoNuevo() {\n  const pant = 'HABITOS_NUEVO';\n  if (input === '0') { responder(TEXTO_SUBMENU['HABITOS'], 'HABITOS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  const d = datos || {}; d.flujo = pant;\n  if (paso_actual === '1') {\n    if (!input) { responder(`El nombre no puede estar vacio.${LF}${pasoSalida('Habitos')}`, pant, '1', 'error_validacion'); return; }\n    const dup = misHabitos.find(h => norm(h.estado) !== 'eliminado' && norm(h.nombre) === norm(input));\n    if (dup) { responder(`Ya tienes un habito con ese nombre (${dup.id_habito}). Escribe otro nombre.${LF}${pasoSalida('Habitos')}`, pant, '1', 'error_validacion'); return; }\n    d.nombre = input; out.nuevos_datos = d;\n    responder(`Paso 2 de 3${LF}Frecuencia?${LF}1. Diaria${LF}2. Semanal${LF}3. Personalizada${LF}${pasoSalida('Habitos')}`, pant, '2'); return;\n  }\n  if (paso_actual === '2') {\n    const map = { '1':'Diaria','2':'Semanal','3':'Personalizada' };\n    if (!map[input]) { out.nuevos_datos = d; responder(invalida('Habitos (frecuencia)','1 al 3, o 0/9 para salir'), pant, '2', 'opcion_invalida'); return; }\n    d.frecuencia = map[input]; out.nuevos_datos = d;\n    responder(`Paso 3 de 3${LF}Hora de recordatorio (HH:MM, 24h).${LF}Ejemplo: 07:30${LF}${pasoSalida('Habitos')}`, pant, '3'); return;\n  }\n  if (paso_actual === '3') {\n    if (!horaFormatoOk(input)) { out.nuevos_datos = d; responder(`Formato de hora invalido. Usa HH:MM (ej. 07:30).${LF}${pasoSalida('Habitos')}`, pant, '3', 'error_validacion'); return; }\n    const dupHora = misHabitos.find(h => norm(h.estado) !== 'eliminado' && String(h.hora_recordatorio) === input);\n    if (dupHora) { out.nuevos_datos = d; responder(`Ya tienes un habito con la hora ${input} (${dupHora.id_habito}). Elige otra hora.${LF}${pasoSalida('Habitos')}`, pant, '3', 'error_validacion'); return; }\n    d.hora_recordatorio = input; out.nuevos_datos = d;\n    responder(`Confirmacion${LF}Nombre: ${d.nombre}${LF}Frecuencia: ${d.frecuencia}${LF}Hora: ${d.hora_recordatorio}${LF}${LF}1. Confirmar y guardar${LF}2. Editar informacion${LF}${pasoSalida('Habitos')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { out.nuevos_datos = { flujo:pant }; responder(`Paso 1 de 3${LF}Cual es el nombre del habito?${LF}${pasoSalida('Habitos')}`, pant, '1'); return; }\n    if (input === '1') {\n      const id = nuevoId('HABITO');\n      out.write_target = 'HABITOS';\n      out.write_rows = [{ id_habito:id, nombre:d.nombre, frecuencia:d.frecuencia, hora_recordatorio:d.hora_recordatorio, estado:'activo', creado_por:telegram_user }];\n      responder(`Listo! Tu habito quedo creado.${LF}ID del habito: ${id}${LF}${LF}1. Volver a Habitos${LF}9. Ir al menu principal`, 'HABITOS_NUEVO_EXITO', '0'); out.nuevos_datos = {}; return;\n    }\n    out.nuevos_datos = d; responder(invalida('Habitos (confirmacion)','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  out.nuevos_datos = d; responder(TEXTO_SUBMENU['HABITOS'], 'HABITOS', '0');\n}\n\n// ================= LISTAS =================\nfunction itemsDeLista(idLista) { return itmRows.filter(i => String(i.id_lista) === String(idLista) && norm(i.estado) !== 'eliminado'); }\nfunction wizListaNueva() {\n  const pant = 'LISTAS_NUEVA';\n  if (input === '0') { responder(TEXTO_SUBMENU['LISTAS'], 'LISTAS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  const d = datos || {}; d.flujo = pant;\n  if (paso_actual === '1') {\n    if (!input) { responder(`El nombre no puede estar vacio.${LF}${pasoSalida('Listas')}`, pant, '1', 'error_validacion'); return; }\n    const dup = misListas.find(l => norm(l.nombre_lista) === norm(input));\n    if (dup) { responder(`Ya tienes una lista con ese nombre (${dup.id_lista}). Escribe un nombre distinto.${LF}${pasoSalida('Listas')}`, pant, '1', 'error_validacion'); return; }\n    d.nombre_lista = input; out.nuevos_datos = d;\n    responder(`Paso 2 de 2${LF}Tipo de lista?${LF}1. Compras${LF}2. Pendientes${LF}3. Otro${LF}${pasoSalida('Listas')}`, pant, '2'); return;\n  }\n  if (paso_actual === '2') {\n    const map = { '1':'Compras','2':'Pendientes','3':'Otro' };\n    if (!map[input]) { out.nuevos_datos = d; responder(invalida('Listas (tipo)','1 al 3, o 0/9 para salir'), pant, '2', 'opcion_invalida'); return; }\n    d.tipo = map[input]; out.nuevos_datos = d;\n    responder(`Confirmacion${LF}Nombre: ${d.nombre_lista}${LF}Tipo: ${d.tipo}${LF}${LF}1. Confirmar y guardar${LF}2. Editar informacion${LF}${pasoSalida('Listas')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { out.nuevos_datos = { flujo:pant }; responder(`Paso 1 de 2${LF}Cual es el nombre de la lista?${LF}${pasoSalida('Listas')}`, pant, '1'); return; }\n    if (input === '1') {\n      const id = nuevoId('LISTA');\n      out.write_target = 'LISTAS';\n      out.write_rows = [{ id_lista:id, nombre_lista:d.nombre_lista, tipo:d.tipo, creado_por:telegram_user }];\n      responder(`Listo! Tu lista quedo creada.${LF}ID de la lista: ${id}${LF}${LF}1. Volver a Listas${LF}9. Ir al menu principal`, 'LISTAS_NUEVA_EXITO', '0'); out.nuevos_datos = {}; return;\n    }\n    out.nuevos_datos = d; responder(invalida('Listas (confirmacion)','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  out.nuevos_datos = d; responder(TEXTO_SUBMENU['LISTAS'], 'LISTAS', '0');\n}\nfunction listadoListas(label) {\n  let t = `${label}${LF}${LF}Tus listas:${LF}`;\n  if (!misListas.length) t += `(No tienes listas. Crea una con la opcion 1.)${LF}`;\n  else misListas.slice(0,20).forEach(l => { t += `- ${l.id_lista}: ${l.nombre_lista} (${l.tipo})${LF}`; });\n  return t;\n}\nfunction iniciarAgregarItem() {\n  if (!misListas.length) { responder(`No tienes listas todavia. Crea una primero (opcion 1).${LF}${LF}${TEXTO_SUBMENU['LISTAS']}`, 'LISTAS', '0', 'sin_datos'); return; }\n  out.nuevos_datos = { flujo:'LISTAS_AGREGAR_ITEM' };\n  responder(`${listadoListas('Agregar item a una lista.')}${LF}Escribe el ID de la lista.${LF}${pasoSalida('Listas')}`, 'LISTAS_AGREGAR_ITEM', '1');\n}\nfunction wizAgregarItem() {\n  const pant = 'LISTAS_AGREGAR_ITEM'; const d = datos || {}; d.flujo = pant;\n  if (input === '0') { responder(TEXTO_SUBMENU['LISTAS'], 'LISTAS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  if (paso_actual === '1') {\n  const lista = misListas.find(l => String(l.id_lista) === input);\n  if (!lista) {\n    responder(\n      `No encontre una lista con ese ID entre las tuyas.${LF}${listadoListas('Intentalo de nuevo o elige una de las siguientes opciones:')}${LF}${pasoSalida('Listas')}`,\n      pant, '1', 'id_no_encontrado'\n    );\n    return;\n  }\n  d.id_lista = lista.id_lista; d.nombre_lista = lista.nombre_lista; out.nuevos_datos = d;\n  responder(`Lista: ${lista.nombre_lista}.${LF}Escribe el/los item(s). Puedes poner varios separados por comas.${LF}Ejemplo: Lapiz, Cuaderno, Colores${LF}${pasoSalida('Listas')}`, pant, '2'); return;\n}\n  if (paso_actual === '2') {\n    const nombres = input.split(',').map(s => s.trim()).filter(Boolean);\n    if (!nombres.length) { out.nuevos_datos = d; responder(`No recibi ningun item valido. Escribe al menos uno.${LF}${pasoSalida('Listas')}`, pant, '2', 'error_validacion'); return; }\n    d.items = nombres; out.nuevos_datos = d;\n    responder(`Vas a agregar a \"${d.nombre_lista}\":${LF}${nombres.map(n => '- ' + n).join(LF)}${LF}${LF}1. Confirmar y guardar${LF}2. Editar${LF}${pasoSalida('Listas')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { d.items = null; out.nuevos_datos = d; responder(`Escribe el/los item(s) separados por comas.${LF}${pasoSalida('Listas')}`, pant, '2'); return; }\n    if (input === '1') {\n      const base = Date.now().toString(36).toUpperCase();\n      const filas = (d.items || []).map((nombre, i) => ({ id_item: `ITEM-${base}${Math.floor(Math.random()*900+100)}${i}`, id_lista: d.id_lista, item: nombre, estado: 'pendiente' }));\n      out.write_target = 'ITEMS_LISTA'; out.write_rows = filas;\n      const lineas = filas.map(f => `- ${f.item} (ID: ${f.id_item})`).join(LF);\n      responder(`Listo! Agregue ${filas.length} item(s) a \"${d.nombre_lista}\":${LF}${lineas}${LF}${LF}1. Volver a Listas${LF}9. Ir al menu principal`, 'LISTAS_AGREGAR_ITEM_EXITO', '0'); out.nuevos_datos = {}; return;\n    }\n    out.nuevos_datos = d; responder(invalida('Listas (confirmacion)','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  out.nuevos_datos = d; responder(TEXTO_SUBMENU['LISTAS'], 'LISTAS', '0');\n}\nfunction iniciarVerLista() {\n  if (!misListas.length) { responder(`No tienes listas todavia. Crea una primero (opcion 1).${LF}${LF}${TEXTO_SUBMENU['LISTAS']}`, 'LISTAS', '0', 'sin_datos'); return; }\n  out.nuevos_datos = { flujo:'LISTAS_VER' };\n  responder(`${listadoListas('Ver una lista.')}${LF}Para ver el contenido de una lista, indica su ID.${LF}${pasoSalida('Listas')}`, 'LISTAS_VER', '1');\n}\nfunction verLista() {\n  const pant = 'LISTAS_VER'; const d = datos || {};\n  if (input === '0') { responder(TEXTO_SUBMENU['LISTAS'], 'LISTAS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  if (paso_actual === '1') {\n    const lista = misListas.find(l => String(l.id_lista) === input);\n    if (!lista) { responder(`No existe una lista con ese ID entre las tuyas.${LF}${listadoListas('Intenta de nuevo.')}${LF}Indica el ID.${LF}${pasoSalida('Listas')}`, pant, '1', 'id_no_encontrado'); return; }\n    const items = itemsDeLista(lista.id_lista);\n    let t = `Lista \"${lista.nombre_lista}\" (${lista.tipo}):${LF}`;\n    if (!items.length) t += `(Sin items.)${LF}`;\n    else items.slice(0,50).forEach(it => { t += `- [${it.estado === 'completado' ? 'x' : ' '}] ${it.item} (ID: ${it.id_item})${LF}`; });\n    t += `${LF}0. Volver a Listas${LF}9. Ir al menu principal`;\n    responder(t, 'LISTAS_VER', '0'); return;\n  }\n  responder(TEXTO_SUBMENU['LISTAS'], 'LISTAS', '0');\n}\nfunction iniciarAccItem(modo, label) {\n  const misIds = new Set(misListas.map(l => String(l.id_lista)));\n  const items = itmRows.filter(i => misIds.has(String(i.id_lista)) && norm(i.estado) !== 'eliminado' && (modo === 'marcar' ? norm(i.estado) !== 'completado' : true));\n  if (!items.length) { responder(`No tienes items disponibles para ${label.toLowerCase()}.${LF}${LF}${TEXTO_SUBMENU['LISTAS']}`, 'LISTAS', '0', 'sin_datos'); return; }\n  let t = `${label}.${LF}${LF}Items:${LF}`;\n  items.slice(0,30).forEach(it => { t += `- ${it.id_item}: ${it.item} [${it.estado}]${LF}`; });\n  t += `${LF}Escribe el ID del item.${LF}${pasoSalida('Listas')}`;\n  const pant = modo === 'marcar' ? 'LISTAS_MARCAR_ITEM' : 'LISTAS_ELIMINAR_ITEM';\n  out.nuevos_datos = { flujo:pant };\n  responder(t, pant, 'pick_id');\n}\nfunction accItem(modo) {\n  const pant = modo === 'marcar' ? 'LISTAS_MARCAR_ITEM' : 'LISTAS_ELIMINAR_ITEM'; const d = datos || {};\n  if (input === '0') { responder(TEXTO_SUBMENU['LISTAS'], 'LISTAS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  const misIds = new Set(misListas.map(l => String(l.id_lista)));\n  if (paso_actual === 'pick_id') {\n    const it = itmRows.find(x => String(x.id_item) === input && misIds.has(String(x.id_lista)) && norm(x.estado) !== 'eliminado');\n    if (!it) { responder(`No encontre un item con ese ID en tus listas.${LF}${pasoSalida('Listas')}`, pant, 'pick_id', 'id_no_encontrado'); return; }\n    d.id_item = it.id_item; out.nuevos_datos = d;\n    const verbo = modo === 'marcar' ? 'marcar como completado' : 'eliminar';\n    responder(`Confirmas ${verbo} el item \"${it.item}\" (${it.id_item})?${LF}1. Confirmar${LF}2. No${LF}${pasoSalida('Listas')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { responder(TEXTO_SUBMENU['LISTAS'], 'LISTAS', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n    if (input === '1') {\n      const it = itmRows.find(x => String(x.id_item) === String(d.id_item));\n      if (!it) { responder(`No encontre el item ${d.id_item}.${LF}${LF}${TEXTO_SUBMENU['LISTAS']}`, 'LISTAS','0','id_no_encontrado'); out.nuevos_datos = {}; return; }\n      const row = Object.assign({}, it);\n      let msg;\n      if (modo === 'marcar') { row.estado = 'completado'; msg = `Listo! El item ${d.id_item} quedo completado.`; }\n      else { row.estado = 'eliminado'; msg = `Listo! El item ${d.id_item} fue eliminado.`; }\n      out.write_target = 'ITEMS_LISTA'; out.write_rows = [row];\n      responder(`${msg}${LF}${LF}${TEXTO_SUBMENU['LISTAS']}`, 'LISTAS', '0'); out.nuevos_datos = {}; return;\n    }\n    responder(invalida('Listas','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  responder(TEXTO_SUBMENU['LISTAS'], 'LISTAS', '0');\n}\n\n// ================= REPORTES =================\n// Mapa de acciones significativas: clave `${pantalla}|${opcion}` -> etiqueta amigable.\nconst ACCIONES = {\n  'MENU_PRINCIPAL|0':'Ver ayuda',\n  'MENU_PRINCIPAL|1':'Abrir Agenda','MENU_PRINCIPAL|2':'Abrir Tareas','MENU_PRINCIPAL|3':'Abrir Recordatorios',\n  'MENU_PRINCIPAL|4':'Abrir Habitos','MENU_PRINCIPAL|5':'Abrir Listas','MENU_PRINCIPAL|6':'Abrir Reportes',\n  'MENU_PRINCIPAL|7':'Abrir Configuracion','MENU_PRINCIPAL|8':'Abrir Administrador',\n  'AGENDA|1':'Nueva cita','AGENDA|2':'Consultar agenda','AGENDA|3':'Reprogramar cita','AGENDA|4':'Cancelar cita','AGENDA|5':'Completar cita',\n  'TAREAS|1':'Nueva tarea','TAREAS|2':'Consultar tareas','TAREAS|3':'Cambiar estado de tarea','TAREAS|4':'Eliminar tarea',\n  'RECORDATORIOS|1':'Ver recordatorios',\n  'HABITOS|1':'Nuevo habito','HABITOS|2':'Consultar habitos','HABITOS|3':'Pausar/reactivar habito','HABITOS|4':'Eliminar habito',\n  'LISTAS|1':'Nueva lista','LISTAS|2':'Agregar item','LISTAS|3':'Ver lista','LISTAS|4':'Marcar item','LISTAS|5':'Eliminar item',\n  'REPORTES|1':'Reporte de citas','REPORTES|2':'Reporte de tareas','REPORTES|3':'Reporte de habitos','REPORTES|4':'Reporte de uso','REPORTES|5':'Reporte de productividad por usuario',\n  'CONFIGURACION|1':'Ver perfil','CONFIGURACION|2':'Actualizar nombre',\n  'ADMINISTRADOR|1':'Ver usuarios'\n};\nfunction seccionDe(p) {\n  const s = String(p || '');\n  if (s === 'MENU_PRINCIPAL') return 'Menu principal';\n  if (s.indexOf('AGENDA') === 0) return 'Agenda';\n  if (s.indexOf('TAREAS') === 0) return 'Tareas';\n  if (s.indexOf('RECORDATORIOS') === 0) return 'Recordatorios';\n  if (s.indexOf('HABITOS') === 0) return 'Habitos';\n  if (s.indexOf('LISTAS') === 0) return 'Listas';\n  if (s.indexOf('REPORTES') === 0) return 'Reportes';\n  if (s.indexOf('CONFIGURACION') === 0) return 'Configuracion';\n  if (s.indexOf('ADMINISTRADOR') === 0) return 'Administrador';\n  return 'Otros';\n}\nfunction reporte(op) {\n  let t = '';\n  if (op === '1') {\n    const lim = addDays(hoy, 7);\n    const items = misCitas.filter(c => norm(c.estado) !== 'cancelada' && c.fecha >= hoy && c.fecha <= lim).sort((a,b)=>String(a.fecha+a.hora).localeCompare(String(b.fecha+b.hora)));\n    t = `Resumen de citas (hoy ${hoy} a ${lim}): ${items.length}${LF}`;\n    items.slice(0,20).forEach(c => { t += `- ${c.fecha} ${c.hora} ${c.nombre} [${c.estado}]${LF}`; });\n  } else if (op === '2') {\n    const estados = {};\n    misTareas.forEach(x => { const e = norm(x.estado) || 'sin estado'; estados[e] = (estados[e] || 0) + 1; });\n    t = `Resumen de tareas por estado:${LF}`;\n    const keys = Object.keys(estados);\n    if (!keys.length) t += `(No tienes tareas.)${LF}`;\n    else keys.forEach(k => { t += `- ${k}: ${estados[k]}${LF}`; });\n  } else if (op === '3') {\n    const items = misHabitos.filter(h => norm(h.estado) === 'activo');\n    t = `Habitos activos: ${items.length}${LF}`;\n    items.slice(0,20).forEach(h => { t += `- ${h.nombre} (${h.frecuencia}) a las ${h.hora_recordatorio}${LF}`; });\n  } else if (op === '4') {\n    // Reporte de uso del bot: metricas recientes + uso por seccion y por accion.\n    const fechaDe = (l) => String(l.timestamp || '').slice(0, 10);\n    const d7 = addDays(hoy, -7);\n    const d30 = addDays(hoy, -30);\n    const totreg = logRows.length;\n    const en7 = logRows.filter(l => { const f = fechaDe(l); return f && f >= d7 && f <= hoy; }).length;\n    const en30 = logRows.filter(l => { const f = fechaDe(l); return f && f >= d30 && f <= hoy; }).length;\n    const usuariosActivos = {};\n    logRows.forEach(l => { const f = fechaDe(l); if (f && f >= d30 && f <= hoy) { const u = String(l.telegram_user || '').trim(); if (u) usuariosActivos[u] = true; } });\n    const numUsuarios = Object.keys(usuariosActivos).length;\n    // Solo contamos actividad reciente (ultimos 30 dias) para que los numeros no sean anticuados.\n    const recientes = logRows.filter(l => { const f = fechaDe(l); return f && f >= d30 && f <= hoy; });\n    const base = recientes.length ? recientes : logRows;\n    const secc = {}; const acc = {};\n    base.forEach(l => {\n      const p = String(l.pantalla || '').trim();\n      const o = String(l.opcion_elegida || '').trim();\n      const s = seccionDe(p);\n      secc[s] = (secc[s] || 0) + 1;\n      const label = ACCIONES[p + '|' + o];\n      if (label) acc[label] = (acc[label] || 0) + 1;\n    });\n    const topSecc = Object.keys(secc).map(k => [k, secc[k]]).sort((a, b) => b[1] - a[1]).slice(0, 8);\n    const topAcc = Object.keys(acc).map(k => [k, acc[k]]).sort((a, b) => b[1] - a[1]).slice(0, 10);\n    const ventana = recientes.length ? 'ultimos 30 dias' : 'historico (sin actividad reciente)';\n    t = `Reporte de uso del bot${LF}${LF}`;\n    t += `Interacciones totales: ${totreg}${LF}`;\n    t += `Ultimos 7 dias: ${en7}${LF}`;\n    t += `Ultimos 30 dias: ${en30}${LF}`;\n    t += `Usuarios activos (30 dias): ${numUsuarios}${LF}${LF}`;\n    t += `Secciones mas usadas (${ventana}):${LF}`;\n    if (!topSecc.length) t += `(Sin registros.)${LF}`;\n    else topSecc.forEach(p => { t += `- ${p[0]}: ${p[1]}${LF}`; });\n    t += `${LF}Acciones mas usadas (${ventana}):${LF}`;\n    if (!topAcc.length) t += `(Sin acciones registradas.)${LF}`;\n    else topAcc.forEach(p => { t += `- ${p[0]}: ${p[1]}${LF}`; });\n  }\n  t += `${LF}0. Volver a Reportes${LF}9. Ir al menu principal`;\n  responder(t, 'REPORTES_RESULTADO', '0');\n}\n\n// EXAMEN NUEVA FUNCIONALIDAD\n\nfunction reporteProductividadUsuario() {\n  const porUsuario = {};\n  function acumulador(u) {\n    if (!porUsuario[u]) {\n      porUsuario[u] = {\n        citas: 0, citas_completadas: 0, citas_canceladas: 0,\n        tareas: 0, tareas_completadas: 0, tareas_pendientes: 0,\n        interacciones: 0\n      };\n    }\n    return porUsuario[u];\n  }\n\n  let totalCitasValidas = 0;\n  citRows.forEach(c => {\n    const u = String(c.creado_por || '').trim();\n    if (!u || !c.id_cita) return;\n    totalCitasValidas++;\n    const r = acumulador(u);\n    r.citas++;\n    const e = norm(c.estado);\n    if (e === 'completada') r.citas_completadas++;\n    else if (e === 'cancelada') r.citas_canceladas++;\n  });\n\n  let totalTareasValidas = 0;\n  tarRows.forEach(x => {\n    const u = String(x.creado_por || '').trim();\n    if (!u || !x.id_tarea) return;\n    totalTareasValidas++;\n    const r = acumulador(u);\n    r.tareas++;\n    const e = norm(x.estado);\n    if (e === 'completada') r.tareas_completadas++;\n    else if (e === 'pendiente') r.tareas_pendientes++;\n  });\n\n  let totalInteracciones = 0;\n  logRows.forEach(l => {\n    const u = String(l.telegram_user || '').trim();\n    if (!u) return; \n    totalInteracciones++;\n    acumulador(u).interacciones++;\n  });\n\n  const usuarios = Object.keys(porUsuario).sort((a, b) => a.localeCompare(b));\n\n  const intro = `Perfecto. Voy a generarte el reporte de productividad.${LF}${LF}En un momento ya te lo muestro.${LF}${LF}`;\n  const cierre = `${LF}Que deseas hacer ahora?${LF}1. Volver al menu Reportes${LF}2. Volver al menu principal`;\n\n  if (!usuarios.length) {\n    const vacio = `${intro}Reporte de productividad (AgendaBot)${LF}${LF}Todavia no hay citas, tareas ni interacciones registradas para generar este reporte.${cierre}`;\n    responder(vacio, 'REPORTES_PRODUCTIVIDAD', '0');\n    return;\n  }\n\n  let masActivo = usuarios[0];\n  usuarios.forEach(u => { if (porUsuario[u].interacciones > porUsuario[masActivo].interacciones) masActivo = u; });\n\n  let t = `${intro}Reporte de productividad (AgendaBot)${LF}${LF}`;\n  t += `Resumen general${LF}`;\n  t += `- Usuario mas activo: @${masActivo}${LF}`;\n  t += `- Total citas registradas: ${totalCitasValidas}${LF}`;\n  t += `- Total tareas registradas: ${totalTareasValidas}${LF}`;\n  t += `- Total interacciones con el bot: ${totalInteracciones}${LF}${LF}`;\n  t += `Detalle por usuario${LF}`;\n  usuarios.forEach((u, idx) => {\n    const r = porUsuario[u];\n    t += `${idx + 1}) @${u}${LF}`;\n    t += `   - Citas: ${r.citas} (Completadas: ${r.citas_completadas} | Canceladas: ${r.citas_canceladas})${LF}`;\n    t += `   - Tareas: ${r.tareas} (Hechas: ${r.tareas_completadas} | Pendientes: ${r.tareas_pendientes})${LF}`;\n    t += `   - Interacciones: ${r.interacciones}${LF}`;\n  });\n  t += cierre;\n\n  responder(t, 'REPORTES_PRODUCTIVIDAD', '0');\n}\n\n// ================= CONFIGURACION =================\nfunction configPerfil() {\n  const t = `Tu perfil:${LF}Nombre: ${usuario_row.nombre}${LF}Rol: ${usuario_row.rol}${LF}Usuario: ${telegram_user}${LF}${LF}0. Volver a Configuracion${LF}9. Ir al menu principal`;\n  responder(t, 'CONFIGURACION_PERFIL', '0');\n}\nfunction wizNombre() {\n  const pant = 'CONFIGURACION_NOMBRE'; const d = datos || {}; d.flujo = pant;\n  if (input === '0') { responder(TEXTO_SUBMENU['CONFIGURACION'], 'CONFIGURACION', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  if (paso_actual === '1') {\n    if (!input) { responder(`El nombre no puede estar vacio.${LF}${pasoSalida('Configuracion')}`, pant, '1', 'error_validacion'); return; }\n    d.nombre = input; out.nuevos_datos = d;\n    responder(`Confirmas actualizar tu nombre a \"${input}\"?${LF}1. Confirmar y guardar${LF}2. Editar${LF}${pasoSalida('Configuracion')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { out.nuevos_datos = { flujo:pant }; responder(`Escribe tu nuevo nombre.${LF}${pasoSalida('Configuracion')}`, pant, '1'); return; }\n    if (input === '1') {\n      usuario_row.nombre = d.nombre; out.usuario_row_override = true;\n      responder(`Listo! Tu nombre quedo actualizado a \"${d.nombre}\".${LF}${LF}1. Volver a Configuracion${LF}9. Ir al menu principal`, 'CONFIGURACION_NOMBRE_EXITO', '0'); out.nuevos_datos = {}; return;\n    }\n    out.nuevos_datos = d; responder(invalida('Configuracion (confirmacion)','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  responder(TEXTO_SUBMENU['CONFIGURACION'], 'CONFIGURACION', '0');\n}\n\n// ================= ADMINISTRADOR =================\nfunction adminUsuarios() {\n  let t = `Usuarios registrados (${usuRows.length}):${LF}`;\n  usuRows.slice(0,50).forEach(u => { t += `- ${u.telegram_user} | ${u.nombre} | rol: ${u.rol} | permitido: ${u.permitido}${LF}`; });\n  t += `${LF}0. Volver a Administrador${LF}9. Ir al menu principal`;\n  responder(t, 'ADMINISTRADOR_USUARIOS', '0');\n}\nfunction truncarTexto(s, max) {\n  const str = String(s == null ? '' : s).replace(/[\\r\\n]+/g, ' ');\n  if (str.length <= max) return str;\n  return str.slice(0, max) + '...';\n}\nfunction adminLogs() {\n  const items = logRows.slice().sort((a,b) => String(b.timestamp || '').localeCompare(String(a.timestamp || ''))).slice(0, 5);\n  let t = `Ultimos 5 logs del flujo:${LF}${LF}`;\n  if (!items.length) t += `(No hay logs registrados todavia.)${LF}`;\n  // 'opcion_elegida' puede contener texto libre escrito por el usuario (nombres, motivos,\n  // items de listas, etc.) y su longitud no tiene limite, asi que se trunca aqui para que\n  // el mensaje de Telegram nunca exceda el limite de 4096 caracteres del API.\n  else items.forEach(l => { t += `- ${l.timestamp} | user: ${l.telegram_user} | pantalla: ${l.pantalla} | opcion: ${truncarTexto(l.opcion_elegida, 40)} | resultado: ${l.resultado}${LF}`; });\n  t += `${LF}0. Volver a Administrador${LF}9. Ir al menu principal`;\n  responder(t, 'ADMINISTRADOR_LOGS', '0');\n}\n\n// ---- Gestionar permisos de usuario (activar/desactivar) ----\n// Solo se listan usuarios con rol distinto de admin, para evitar que un\n// administrador se quite permisos a si mismo o a otro admin desde aqui.\nfunction candidatosNoAdmin() { return usuRows.filter(u => !esRolAdmin(u.rol)); }\n\nfunction iniciarAdminPermisos() {\n  const candidatos = candidatosNoAdmin();\n  if (!candidatos.length) { responder(`No hay usuarios no-administradores registrados para gestionar.${LF}${LF}${TEXTO_SUBMENU['ADMINISTRADOR']}`, 'ADMINISTRADOR', '0', 'sin_datos'); return; }\n  let t = `Gestionar permisos de usuario.${LF}${LF}Usuarios disponibles:${LF}`;\n  candidatos.forEach(u => { t += `- ${u.telegram_user} | ${u.nombre} | permitido: ${permitidoTrue(u.permitido) ? 'true' : 'false'}${LF}`; });\n  t += `${LF}Escribe el ID de telegram del usuario.${LF}${pasoSalida('Administrador')}`;\n  out.nuevos_datos = { flujo: 'ADMINISTRADOR_PERMISOS' };\n  responder(t, 'ADMINISTRADOR_PERMISOS', 'pick_user');\n}\nfunction adminPermisos() {\n  const pant = 'ADMINISTRADOR_PERMISOS'; const d = datos || {};\n  if (input === '0') { responder(TEXTO_SUBMENU['ADMINISTRADOR'], 'ADMINISTRADOR', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  const candidatos = candidatosNoAdmin();\n  if (paso_actual === 'pick_user') {\n    const u = candidatos.find(x => String(x.telegram_user) === input);\n    if (!u) { responder(`No encontre ese usuario entre los no-administradores. Revisa el ID e intenta de nuevo.${LF}${pasoSalida('Administrador')}`, pant, 'pick_user', 'id_no_encontrado'); return; }\n    d.target_user = u.telegram_user; d.target_nombre = u.nombre; d.target_permitido = permitidoTrue(u.permitido);\n    out.nuevos_datos = d;\n    const destino = d.target_permitido ? 'false (desactivar acceso)' : 'true (activar acceso)';\n    responder(`Usuario: ${u.nombre} (${u.telegram_user})${LF}Permitido actual: ${d.target_permitido}${LF}${LF}Confirmas cambiarlo a ${destino}?${LF}1. Confirmar${LF}2. No${LF}${pasoSalida('Administrador')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { responder(TEXTO_SUBMENU['ADMINISTRADOR'], 'ADMINISTRADOR', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n    if (input === '1') {\n      const u = usuRows.find(x => String(x.telegram_user) === String(d.target_user));\n      if (!u) { responder(`No encontre al usuario ${d.target_user}.${LF}${LF}${TEXTO_SUBMENU['ADMINISTRADOR']}`, 'ADMINISTRADOR','0','id_no_encontrado'); out.nuevos_datos = {}; return; }\n      const nuevoPermitido = d.target_permitido ? 'false' : 'true';\n      const row = { telegram_user: u.telegram_user, nombre: u.nombre, rol: u.rol, permitido: nuevoPermitido };\n      out.write_target = 'USUARIOS'; out.write_rows = [row];\n      responder(`Listo! El acceso de ${u.nombre} (${u.telegram_user}) quedo en permitido=${nuevoPermitido}.${LF}${LF}${TEXTO_SUBMENU['ADMINISTRADOR']}`, 'ADMINISTRADOR', '0'); out.nuevos_datos = {}; return;\n    }\n    responder(invalida('Administrador','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  responder(TEXTO_SUBMENU['ADMINISTRADOR'], 'ADMINISTRADOR', '0');\n}\n\n// ---- Gestionar rol de usuario (asignar admin) ----\n// Solo se listan usuarios con rol distinto de admin (mismo criterio que arriba).\nfunction iniciarAdminRoles() {\n  const candidatos = candidatosNoAdmin();\n  if (!candidatos.length) { responder(`No hay usuarios no-administradores registrados para gestionar.${LF}${LF}${TEXTO_SUBMENU['ADMINISTRADOR']}`, 'ADMINISTRADOR', '0', 'sin_datos'); return; }\n  let t = `Gestionar rol de usuario.${LF}${LF}Usuarios disponibles (rol actual: user):${LF}`;\n  candidatos.forEach(u => { t += `- ${u.telegram_user} | ${u.nombre}${LF}`; });\n  t += `${LF}Escribe el ID de telegram del usuario para asignarle el rol de administrador.${LF}${pasoSalida('Administrador')}`;\n  out.nuevos_datos = { flujo: 'ADMINISTRADOR_ROLES' };\n  responder(t, 'ADMINISTRADOR_ROLES', 'pick_user');\n}\nfunction adminRoles() {\n  const pant = 'ADMINISTRADOR_ROLES'; const d = datos || {};\n  if (input === '0') { responder(TEXTO_SUBMENU['ADMINISTRADOR'], 'ADMINISTRADOR', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n  const candidatos = candidatosNoAdmin();\n  if (paso_actual === 'pick_user') {\n    const u = candidatos.find(x => String(x.telegram_user) === input);\n    if (!u) { responder(`No encontre ese usuario entre los no-administradores. Revisa el ID e intenta de nuevo.${LF}${pasoSalida('Administrador')}`, pant, 'pick_user', 'id_no_encontrado'); return; }\n    d.target_user = u.telegram_user; d.target_nombre = u.nombre;\n    out.nuevos_datos = d;\n    responder(`Usuario: ${u.nombre} (${u.telegram_user})${LF}Rol actual: user${LF}${LF}Confirmas asignarle el rol de ADMINISTRADOR? Tendra acceso total al bot, incluido este panel.${LF}1. Confirmar${LF}2. No${LF}${pasoSalida('Administrador')}`, pant, 'confirm'); return;\n  }\n  if (paso_actual === 'confirm') {\n    if (input === '2') { responder(TEXTO_SUBMENU['ADMINISTRADOR'], 'ADMINISTRADOR', '0', 'cancelado'); out.nuevos_datos = {}; return; }\n    if (input === '1') {\n      const u = usuRows.find(x => String(x.telegram_user) === String(d.target_user));\n      if (!u) { responder(`No encontre al usuario ${d.target_user}.${LF}${LF}${TEXTO_SUBMENU['ADMINISTRADOR']}`, 'ADMINISTRADOR','0','id_no_encontrado'); out.nuevos_datos = {}; return; }\n      const permitidoActual = (u.permitido !== undefined && u.permitido !== '') ? u.permitido : 'true';\n      const row = { telegram_user: u.telegram_user, nombre: u.nombre, rol: 'admin', permitido: permitidoActual };\n      out.write_target = 'USUARIOS'; out.write_rows = [row];\n      responder(`Listo! ${u.nombre} (${u.telegram_user}) ahora tiene rol de ADMINISTRADOR.${LF}${LF}${TEXTO_SUBMENU['ADMINISTRADOR']}`, 'ADMINISTRADOR', '0'); out.nuevos_datos = {}; return;\n    }\n    responder(invalida('Administrador','1 o 2, o 0/9 para salir'), pant, 'confirm', 'opcion_invalida'); return;\n  }\n  responder(TEXTO_SUBMENU['ADMINISTRADOR'], 'ADMINISTRADOR', '0');\n}\n\n// ================= EJECUTAR =================\nmain();\n\n// Limite de seguridad: Telegram rechaza mensajes de mas de 4096 caracteres.\n// Cualquier pantalla que liste datos (logs, agenda, tareas, listas, usuarios, etc.)\n// podria superar ese limite si hay suficiente texto libre acumulado; se recorta aqui\n// como ultima red de seguridad para que el bot SIEMPRE pueda responder.\nconst LIMITE_TELEGRAM = 3900;\nif (out.output && out.output.length > LIMITE_TELEGRAM) {\n  out.output = out.output.slice(0, LIMITE_TELEGRAM) + `${LF}${LF}(mensaje truncado por longitud)`;\n}\n\nconst finalUsuarioRow = { telegram_user: usuario_row.telegram_user, nombre: usuario_row.nombre, rol: usuario_row.rol, permitido: usuario_row.permitido };\n\nreturn [{\n  json: {\n    chat_id: chat_id,\n    telegram_user: telegram_user,\n    output: out.output,\n    nueva_pantalla: out.nueva_pantalla,\n    nuevo_paso: out.nuevo_paso,\n    nuevos_datos_parciales: JSON.stringify(out.nuevos_datos || {}),\n    timestamp: timestamp,\n    log_pantalla: out.log_pantalla,\n    log_opcion: out.log_opcion,\n    log_resultado: out.log_resultado,\n    usuario_row: finalUsuarioRow,\n    write_target: out.write_target,\n    write_rows: out.write_rows\n  }\n}];\n"
+      },
+      "id": "19aabe49-6011-4e6c-bf6f-065e973a5112",
+      "name": "Motor Determinista",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1824,
+        2800
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "USUARIOS",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_user": "={{ $('Motor Determinista').item.json.usuario_row.telegram_user }}",
+            "nombre": "={{ $('Motor Determinista').item.json.usuario_row.nombre }}",
+            "rol": "={{ $('Motor Determinista').item.json.usuario_row.rol }}",
+            "permitido": "={{ $('Motor Determinista').item.json.usuario_row.permitido }}"
+          },
+          "schema": [
+            {
+              "id": "telegram_user",
+              "displayName": "telegram_user",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "rol",
+              "displayName": "rol",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "permitido",
+              "displayName": "permitido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "matchingColumns": [
+            "telegram_user"
+          ]
+        },
+        "options": {}
+      },
+      "id": "9c497568-feb1-4a29-86ee-b322af1321a7",
+      "name": "Guardar Usuario",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2320,
+        2768
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "SESSIONS",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_user": "={{ $('Motor Determinista').item.json.telegram_user }}",
+            "pantalla_actual": "={{ $('Motor Determinista').item.json.nueva_pantalla }}",
+            "paso_actual": "={{ $('Motor Determinista').item.json.nuevo_paso }}",
+            "datos_parciales": "={{ $('Motor Determinista').item.json.nuevos_datos_parciales }}",
+            "timestamp_ultima_interaccion": "={{ $('Motor Determinista').item.json.timestamp }}"
+          },
+          "schema": [
+            {
+              "id": "telegram_user",
+              "displayName": "telegram_user",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "pantalla_actual",
+              "displayName": "pantalla_actual",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "paso_actual",
+              "displayName": "paso_actual",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "datos_parciales",
+              "displayName": "datos_parciales",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "timestamp_ultima_interaccion",
+              "displayName": "timestamp_ultima_interaccion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "matchingColumns": [
+            "telegram_user"
+          ]
+        },
+        "options": {}
+      },
+      "id": "53af3b9c-ee55-4675-8cdb-b31e009ded9b",
+      "name": "Guardar Sesion",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2544,
+        2768
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "append",
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "LOGS",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "timestamp": "={{ $('Motor Determinista').item.json.timestamp }}",
+            "telegram_user": "={{ $('Motor Determinista').item.json.telegram_user }}",
+            "pantalla": "={{ $('Motor Determinista').item.json.log_pantalla }}",
+            "opcion_elegida": "={{ $('Motor Determinista').item.json.log_opcion }}",
+            "resultado": "={{ $('Motor Determinista').item.json.log_resultado }}"
+          },
+          "schema": [
+            {
+              "id": "timestamp",
+              "displayName": "timestamp",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "telegram_user",
+              "displayName": "telegram_user",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "pantalla",
+              "displayName": "pantalla",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "opcion_elegida",
+              "displayName": "opcion_elegida",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "resultado",
+              "displayName": "resultado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "matchingColumns": []
+        },
+        "options": {}
+      },
+      "id": "45cdbe03-5a35-44a3-83d5-335f0ae83411",
+      "name": "Registrar Log",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        2768,
+        2768
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const m = $('Motor Determinista').item.json;\nconst target = m.write_target || 'none';\nconst rows = Array.isArray(m.write_rows) ? m.write_rows : [];\nif (target === 'none' || rows.length === 0) {\n  return [{ json: { write_target: 'none' } }];\n}\nreturn rows.map(r => ({ json: Object.assign({ write_target: target }, r) }));"
+      },
+      "id": "2aa9c5eb-e82b-43d0-8315-3d9d7ea4c359",
+      "name": "Expandir Filas",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        2992,
+        2768
+      ]
+    },
+    {
+      "parameters": {
+        "rules": {
+          "values": [
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.write_target }}",
+                    "rightValue": "CITAS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "CITAS"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.write_target }}",
+                    "rightValue": "TAREAS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "TAREAS"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.write_target }}",
+                    "rightValue": "HABITOS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "HABITOS"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.write_target }}",
+                    "rightValue": "LISTAS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "LISTAS"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.write_target }}",
+                    "rightValue": "ITEMS_LISTA",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "ITEMS_LISTA"
+            },
+            {
+              "conditions": {
+                "options": {
+                  "caseSensitive": true,
+                  "leftValue": "",
+                  "typeValidation": "strict",
+                  "version": 1
+                },
+                "conditions": [
+                  {
+                    "leftValue": "={{ $json.write_target }}",
+                    "rightValue": "USUARIOS",
+                    "operator": {
+                      "type": "string",
+                      "operation": "equals"
+                    }
+                  }
+                ],
+                "combinator": "and"
+              },
+              "renameOutput": true,
+              "outputKey": "USUARIOS"
+            }
+          ]
+        },
+        "options": {
+          "fallbackOutput": "extra",
+          "renameFallbackOutput": "sin_escritura"
+        }
+      },
+      "id": "92974934-14d4-4844-b8af-c2a24d9169b9",
+      "name": "Enrutar Escritura",
+      "type": "n8n-nodes-base.switch",
+      "typeVersion": 3.4,
+      "position": [
+        3200,
+        2688
+      ]
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "CITAS",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_cita": "={{ $json.id_cita }}",
+            "fecha": "={{ $json.fecha }}",
+            "hora": "={{ $json.hora }}",
+            "nombre": "={{ $json.nombre }}",
+            "motivo": "={{ $json.motivo }}",
+            "canal": "={{ $json.canal }}",
+            "estado": "={{ $json.estado }}",
+            "creado_por": "={{ $json.creado_por }}",
+            "timestamp_creacion": "={{ $json.timestamp_creacion }}"
+          },
+          "schema": [
+            {
+              "id": "id_cita",
+              "displayName": "id_cita",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fecha",
+              "displayName": "fecha",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "hora",
+              "displayName": "hora",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "motivo",
+              "displayName": "motivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "canal",
+              "displayName": "canal",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "creado_por",
+              "displayName": "creado_por",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "timestamp_creacion",
+              "displayName": "timestamp_creacion",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "matchingColumns": [
+            "id_cita"
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "38067414-d175-412f-afe1-fdc19f81a525",
+      "name": "Escribir Citas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3440,
+        2288
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const m = $('Motor Determinista').item.json;\nreturn [{ json: { output: m.output, chat_id: m.chat_id } }];"
+      },
+      "id": "72cc8f88-e069-44bb-9375-441541a7ac84",
+      "name": "Preparar Respuesta",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3792,
+        2752
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.output || 'Tuve un problema tecnico procesando tu ultima opcion. Por favor, vuelve a escribir el numero de la opcion que quieras usar, o escribe \"menu\" para ir al inicio.' }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "1c74fe73-6c9b-411a-b81f-aca186e5b306",
+      "name": "Enviar Respuesta Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        4032,
+        2544
+      ],
+      "webhookId": "c090fb2c-4d19-4a3d-98da-2a28b2bc664c",
+      "credentials": {
+        "telegramApi": {
+          "id": "u69d4GqFeyzSbDzH",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const original = $('Normalizar Entrada').first().json;\nreturn [{ json: {\n  chat_id: original.chat_id,\n  texto: 'No pude guardar tu progreso en este momento (Google Sheets). Por favor intenta de nuevo escribiendo el mismo numero o mensaje. Si el problema persiste, contacta al administrador del bot.'\n} }];"
+      },
+      "id": "82c6c79b-87ee-4e8d-b0ca-0a01283ceb6a",
+      "name": "Manejar Error Guardado Determinista",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        3808,
+        2912
+      ],
+      "executeOnce": true
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "TAREAS",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_tarea": "={{ $json.id_tarea }}",
+            "titulo": "={{ $json.titulo }}",
+            "prioridad": "={{ $json.prioridad }}",
+            "estado": "={{ $json.estado }}",
+            "fecha_objetivo": "={{ $json.fecha_objetivo }}",
+            "creado_por": "={{ $json.creado_por }}"
+          },
+          "schema": [
+            {
+              "id": "id_tarea",
+              "displayName": "id_tarea",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "titulo",
+              "displayName": "titulo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "prioridad",
+              "displayName": "prioridad",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "fecha_objetivo",
+              "displayName": "fecha_objetivo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "creado_por",
+              "displayName": "creado_por",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "matchingColumns": [
+            "id_tarea"
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "26843b62-f26c-40fd-9fac-d6d25cf69fbb",
+      "name": "Escribir Tareas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3456,
+        2464
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "HABITOS",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_habito": "={{ $json.id_habito }}",
+            "nombre": "={{ $json.nombre }}",
+            "frecuencia": "={{ $json.frecuencia }}",
+            "hora_recordatorio": "={{ $json.hora_recordatorio }}",
+            "estado": "={{ $json.estado }}",
+            "creado_por": "={{ $json.creado_por }}"
+          },
+          "schema": [
+            {
+              "id": "id_habito",
+              "displayName": "id_habito",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "frecuencia",
+              "displayName": "frecuencia",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "hora_recordatorio",
+              "displayName": "hora_recordatorio",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "creado_por",
+              "displayName": "creado_por",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "matchingColumns": [
+            "id_habito"
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "0e01dd3c-8316-48ec-a243-625f530ba76c",
+      "name": "Escribir Habitos",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3488,
+        2688
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "LISTAS",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_lista": "={{ $json.id_lista }}",
+            "nombre_lista": "={{ $json.nombre_lista }}",
+            "tipo": "={{ $json.tipo }}",
+            "creado_por": "={{ $json.creado_por }}"
+          },
+          "schema": [
+            {
+              "id": "id_lista",
+              "displayName": "id_lista",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nombre_lista",
+              "displayName": "nombre_lista",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "tipo",
+              "displayName": "tipo",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "creado_por",
+              "displayName": "creado_por",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "matchingColumns": [
+            "id_lista"
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "0b828142-6bba-4bac-b6ee-95f088f8a1d2",
+      "name": "Escribir Listas",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3488,
+        2896
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "ITEMS_LISTA",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "id_item": "={{ $json.id_item }}",
+            "id_lista": "={{ $json.id_lista }}",
+            "item": "={{ $json.item }}",
+            "estado": "={{ $json.estado }}"
+          },
+          "schema": [
+            {
+              "id": "id_item",
+              "displayName": "id_item",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "id_lista",
+              "displayName": "id_lista",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "item",
+              "displayName": "item",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "estado",
+              "displayName": "estado",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "matchingColumns": [
+            "id_item"
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "f4966496-49ae-4cbc-913a-a1b6824022ae",
+      "name": "Escribir Items",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3504,
+        3088
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {},
+      "id": "b86c57fd-143d-41de-b9e9-c52b654d00ed",
+      "name": "Limitar A Un Disparo",
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        1472,
+        2016
+      ]
+    },
+    {
+      "parameters": {
+        "jsCode": "const citas = $('Leer Citas de Hoy').all().map(i => i.json);\nconst tareasAll = $('Leer Tareas Pendientes').all().map(i => i.json);\nconst usuariosAll = $('Leer Usuarios Permitidos').all().map(i => i.json);\nconst permitidoTrue = (v) => {\n  const s = String(v || '').trim().toLowerCase();\n  return s === 'true' || s === 'verdadero' || s === '1' || s === 'si' || s === 'si';\n};\nconst tareas = tareasAll.filter(t => String(t.estado || '').trim().toLowerCase() === 'pendiente');\nconst usuarios = usuariosAll.filter(u => permitidoTrue(u.permitido));\nfunction hoyBogotaISO() {\n  const parts = new Intl.DateTimeFormat('en-CA', {\n    timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit'\n  }).formatToParts(new Date()).reduce((a, p) => { a[p.type] = p.value; return a; }, {});\n  return `${parts.year}-${parts.month}-${parts.day}`;\n}\nconst hoyISO = hoyBogotaISO();\nconst citasHoy = citas.filter(c => c.fecha === hoyISO && String(c.estado).toLowerCase() !== 'cancelada');\nconst tareasHoy = tareas.filter(t => t.fecha_objetivo === hoyISO);\nconst tareasAtrasadas = tareas.filter(t => t.fecha_objetivo && t.fecha_objetivo < hoyISO);\nlet texto = `Buenos dias! Este es tu resumen diario de AgendaBot (${hoyISO}).\\n\\n`;\ntexto += `Citas de hoy: ${citasHoy.length}\\n`;\ncitasHoy.slice(0, 10).forEach(c => { texto += `- ${c.hora} ${c.nombre} (${c.motivo})\\n`; });\ntexto += `\\nTareas con vencimiento hoy: ${tareasHoy.length}\\n`;\ntareasHoy.slice(0, 10).forEach(t => { texto += `- ${t.titulo} [${t.prioridad}]\\n`; });\nif (tareasAtrasadas.length) {\n  texto += `\\nTareas atrasadas: ${tareasAtrasadas.length}\\n`;\n  tareasAtrasadas.slice(0, 10).forEach(t => { texto += `- ${t.titulo} (vencia ${t.fecha_objetivo})\\n`; });\n}\ntexto += `\\nEscribe /start en cualquier momento para ver el menu principal.`;\nif (!usuarios.length) return [];\nreturn usuarios.map(u => ({ json: { chat_id: u.telegram_user, texto } }));"
+      },
+      "id": "80ab4134-8d4d-4aab-89d0-681a414176ec",
+      "name": "Construir Mensaje Resumen",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1696,
+        2016
+      ]
+    },
+    {
+      "parameters": {
+        "chatId": "={{ $json.chat_id }}",
+        "text": "={{ $json.texto }}",
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "id": "36ffffa9-9a74-4a5b-b064-cc0ccc679ba5",
+      "name": "Enviar Resumen Telegram",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1904,
+        2016
+      ],
+      "webhookId": "049074fe-a904-4157-9fa7-e9aff8a8084d",
+      "credentials": {
+        "telegramApi": {
+          "id": "u69d4GqFeyzSbDzH",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "operation": "appendOrUpdate",
+        "documentId": {
+          "__rl": true,
+          "value": "1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck",
+          "mode": "list",
+          "cachedResultName": "AgendaBot_DB",
+          "cachedResultUrl": "https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?usp=drivesdk"
+        },
+        "sheetName": {
+          "__rl": true,
+          "value": "USUARIOS",
+          "mode": "name"
+        },
+        "columns": {
+          "mappingMode": "defineBelow",
+          "value": {
+            "telegram_user": "={{ $json.telegram_user }}",
+            "nombre": "={{ $json.nombre }}",
+            "rol": "={{ $json.rol }}",
+            "permitido": "={{ $json.permitido }}"
+          },
+          "schema": [
+            {
+              "id": "telegram_user",
+              "displayName": "telegram_user",
+              "required": false,
+              "defaultMatch": true,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "nombre",
+              "displayName": "nombre",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "rol",
+              "displayName": "rol",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            },
+            {
+              "id": "permitido",
+              "displayName": "permitido",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "canBeUsedToMatch": true,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false,
+          "matchingColumns": [
+            "telegram_user"
+          ]
+        },
+        "options": {
+          "cellFormat": "RAW"
+        }
+      },
+      "id": "bf6d1d7c-7286-4140-ad40-30fec4edde79",
+      "name": "Escribir Usuarios",
+      "type": "n8n-nodes-base.googleSheets",
+      "typeVersion": 4.5,
+      "position": [
+        3488,
+        3248
+      ],
+      "retryOnFail": true,
+      "credentials": {
+        "googleSheetsOAuth2Api": {
+          "id": "0cdfHVw1U8Q93dlt",
+          "name": "Google Sheets account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "jsCode": "const item = $input.first().json || {};\nreturn [{ json: {\n  chat_id: item.chat_id,\n  texto: 'Tu respuesta era demasiado larga o hubo un problema tecnico enviandola. Escribe \"menu\" para volver al inicio.'\n} }];"
+      },
+      "id": "5ca6d60d-ec29-432f-be36-28119d631f21",
+      "name": "Manejar Error Envio Telegram",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        4288,
+        2560
+      ]
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Deduplicar Update Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Deduplicar Update Telegram": {
+      "main": [
+        [
+          {
+            "node": "Normalizar Entrada",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Normalizar Entrada": {
+      "main": [
+        [
+          {
+            "node": "Leer Sesion",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leer Usuarios",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leer Citas",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leer Tareas",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leer Habitos",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leer Listas",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leer Items",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leer Logs",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Sesion": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar Lecturas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Lectura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Usuarios": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar Lecturas",
+            "type": "main",
+            "index": 1
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Lectura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Citas": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar Lecturas",
+            "type": "main",
+            "index": 2
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Lectura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Tareas": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar Lecturas",
+            "type": "main",
+            "index": 3
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Lectura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Habitos": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar Lecturas",
+            "type": "main",
+            "index": 4
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Lectura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Listas": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar Lecturas",
+            "type": "main",
+            "index": 5
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Lectura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Items": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar Lecturas",
+            "type": "main",
+            "index": 6
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Lectura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Logs": {
+      "main": [
+        [
+          {
+            "node": "Sincronizar Lecturas",
+            "type": "main",
+            "index": 7
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Lectura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manejar Error Lectura": {
+      "main": [
+        [
+          {
+            "node": "Enviar Error Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Cron Resumen Diario": {
+      "main": [
+        [
+          {
+            "node": "Leer Citas de Hoy",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leer Tareas Pendientes",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Leer Usuarios Permitidos",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Citas de Hoy": {
+      "main": [
+        [
+          {
+            "node": "Unir Datos Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Leer Tareas Pendientes": {
+      "main": [
+        [
+          {
+            "node": "Unir Datos Resumen",
+            "type": "main",
+            "index": 1
+          }
+        ]
+      ]
+    },
+    "Leer Usuarios Permitidos": {
+      "main": [
+        [
+          {
+            "node": "Unir Datos Resumen",
+            "type": "main",
+            "index": 2
+          }
+        ]
+      ]
+    },
+    "Sincronizar Lecturas": {
+      "main": [
+        [
+          {
+            "node": "Motor Determinista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Unir Datos Resumen": {
+      "main": [
+        [
+          {
+            "node": "Limitar A Un Disparo",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Motor Determinista": {
+      "main": [
+        [
+          {
+            "node": "Guardar Usuario",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar Usuario": {
+      "main": [
+        [
+          {
+            "node": "Guardar Sesion",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Guardado Determinista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Guardar Sesion": {
+      "main": [
+        [
+          {
+            "node": "Registrar Log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Guardado Determinista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Registrar Log": {
+      "main": [
+        [
+          {
+            "node": "Expandir Filas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Guardado Determinista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Expandir Filas": {
+      "main": [
+        [
+          {
+            "node": "Enrutar Escritura",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enrutar Escritura": {
+      "main": [
+        [
+          {
+            "node": "Escribir Citas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escribir Tareas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escribir Habitos",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escribir Listas",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escribir Items",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Escribir Usuarios",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Preparar Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir Citas": {
+      "main": [
+        [
+          {
+            "node": "Preparar Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Guardado Determinista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Preparar Respuesta": {
+      "main": [
+        [
+          {
+            "node": "Enviar Respuesta Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manejar Error Guardado Determinista": {
+      "main": [
+        [
+          {
+            "node": "Enviar Error Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir Tareas": {
+      "main": [
+        [
+          {
+            "node": "Preparar Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Guardado Determinista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir Habitos": {
+      "main": [
+        [
+          {
+            "node": "Preparar Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Guardado Determinista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir Listas": {
+      "main": [
+        [
+          {
+            "node": "Preparar Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Guardado Determinista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir Items": {
+      "main": [
+        [
+          {
+            "node": "Preparar Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Guardado Determinista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limitar A Un Disparo": {
+      "main": [
+        [
+          {
+            "node": "Construir Mensaje Resumen",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Construir Mensaje Resumen": {
+      "main": [
+        [
+          {
+            "node": "Enviar Resumen Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Escribir Usuarios": {
+      "main": [
+        [
+          {
+            "node": "Preparar Respuesta",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Manejar Error Guardado Determinista",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Enviar Respuesta Telegram": {
+      "main": [
+        [],
+        [
+          {
+            "node": "Manejar Error Envio Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Manejar Error Envio Telegram": {
+      "main": [
+        [
+          {
+            "node": "Enviar Error Telegram",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate",
+    "availableInMCP": false
+  },
+  "versionId": "28eb228d-8f1f-4ea0-b360-c852aaa3d5f1",
+  "meta": {
+    "instanceId": "d3ae74f721c760b622b4d0833c13029113b3c8299496ded2f70c9d90bbb570cc"
+  },
+  "nodeGroups": [],
+  "id": "n0dJg7z7rCJkcXsH",
+  "tags": []
+}
