@@ -4,9 +4,6 @@
 
 ```NOTA: SE DEBE CONSULTAR EN REPORTES LA NUEVA FUNCIONALIDAD QUE PERTENECE A LA OPCION 5```
 
-
-**_SHEET DEL FLUJO_**: https://docs.google.com/spreadsheets/d/1q4Eg3QBT7f5YLG6gPrtvUWijrvAp8YBctVHkewdZ2Ck/edit?gid=691281315#gid=691281315
-
 > **Sistema de automatización conversacional e intuitivo mediante menús numéricos dirigidos.**  
 > Integra Telegram como interfaz de usuario, n8n Community Edition como motor de lógica/orquestación y Google Sheets como base de datos ligera y persistente.
 
